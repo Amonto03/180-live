@@ -1,5 +1,7 @@
 # 180 Live
 
+[Standalone Mac developer handoff and acceptance tests](180-Developer-Handoff.md)
+
 [Start a new Codex project with the handoff and first task](180-Live-Handoff.md)
 
 180 Live and 180 Present run together in a desktop browser. [Open the studio](https://present.thedominicmontoya.com/) or open the extracted [180-Live.html](180-Live.html) offline. The sample show is editable. No account is required.

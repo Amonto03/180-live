@@ -33,3 +33,7 @@ Keep repository access limited to invited contributors. Demo PINs are visible ex
 Read [CONTRIBUTING.md](CONTRIBUTING.md) to rebuild, test and submit a change for review.
 
 See [project status](docs/STATUS.md) and [private GitHub access](GITHUB.md).
+
+## Open as a Codex project
+
+Run `bash Open-Codex.command` in the checkout with Codex CLI installed, or open this directory in your desktop coding client. The project carries [Codex instructions](AGENTS.md) and [AI project context](CLAUDE.md). Start with the current state in [docs/STATUS.md](docs/STATUS.md).

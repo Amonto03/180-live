@@ -58,6 +58,70 @@ func TestPairing(t *testing.T) {
 	}
 }
 
+func TestPhoneHDPreset(t *testing.T) {
+	r := receiver{ip: "192.168.1.10", host: "Studio.local", key: token(), pair: token(), expires: time.Now().Add(time.Minute)}
+	host := "http://" + r.ip + ":18181/"
+	base := host + r.pair
+	fetch := func(method, url string) *httptest.ResponseRecorder {
+		out := httptest.NewRecorder()
+		r.phone(out, httptest.NewRequest(method, url, nil))
+		return out
+	}
+	page := fetch("GET", base).Body.String()
+	if !strings.Contains(page, "0.0 Mb/s") || strings.Contains(page, "%!") {
+		t.Fatal("invalid phone instructions")
+	}
+	for _, name := range []string{"180-Live.xml", "180-IP.xml", "180-Live-HD.xml", "180-HD-IP.xml"} {
+		if !strings.Contains(page, `href="/`+r.pair+"/"+name+`"`) {
+			t.Fatalf("missing %s link", name)
+		}
+	}
+	for file, address := range map[string]string{"180-Live-HD.xml": r.host, "180-HD-IP.xml": r.ip} {
+		path := "/" + file
+		out := fetch("GET", base+path)
+		h := out.Header()
+		if out.Code != 200 || h.Get("Content-Type") != "application/xml" || h.Get("Cache-Control") != "no-store" ||
+			h.Get("Content-Disposition") != `attachment; filename="`+file+`"` {
+			t.Fatalf("invalid download headers for %s", file)
+		}
+		var xmlFile struct {
+			XMLName xml.Name `xml:"streaming"`
+			Name    string   `xml:"service>name"`
+			Key     string   `xml:"service>key"`
+			URL     string   `xml:"service>servers>server>url"`
+			Config  []struct {
+				Resolution string     `xml:"resolution,attr"`
+				Extra      []xml.Attr `xml:",any,attr"`
+				Bitrate    int        `xml:"bitrate"`
+				Audio      int        `xml:"audio-bitrate"`
+				Interval   int        `xml:"keyframe-interval"`
+			} `xml:"service>profiles>profile>config"`
+		}
+		if xml.Unmarshal(out.Body.Bytes(), &xmlFile) != nil || xmlFile.Name != "180 Live HD" ||
+			xmlFile.Key != r.key || xmlFile.URL != "rtmp://"+address+":1935/live" || len(xmlFile.Config) != 1 {
+			t.Fatalf("invalid HD service in %s", file)
+		}
+		c := xmlFile.Config[0]
+		if c.Resolution != "HD" || len(c.Extra) > 0 || c.Bitrate != 4000000 || c.Audio != 128000 || c.Interval != 2 {
+			t.Fatalf("invalid HD config in %s", file)
+		}
+		for _, bad := range []*httptest.ResponseRecorder{
+			fetch("POST", base+path), fetch("GET", host+"invalid"+path),
+			fetch("GET", "http://example.org/"+r.pair+path), fetch("GET", base+path+".txt"),
+		} {
+			if bad.Code != 404 || strings.Contains(bad.Body.String(), r.key) {
+				t.Fatal("unauthorized HD download")
+			}
+		}
+	}
+	r.expires = time.Now().Add(-time.Second)
+	for _, path := range []string{"/180-Live-HD.xml", "/180-HD-IP.xml"} {
+		if fetch("GET", base+path).Code != 404 {
+			t.Fatal("expired HD preset link accepted")
+		}
+	}
+}
+
 func TestKey(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)

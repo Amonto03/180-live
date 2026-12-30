@@ -35,7 +35,7 @@ async function connectDirect(toPreview){
  start.disabled=true
  start.textContent='Connecting…'
  status('Looking for 180 Live Receiver on this computer…')
- let problem='Chrome cannot reach this Mac’s receiver. Check Terminal, then open the site controls beside the address, allow Local network access and reconnect.'
+ let problem='Chrome cannot reach this Mac’s receiver. Check that the receiver is open, then open the site controls beside the address, allow Local network access and reconnect.'
  try{
   if(!window.MediaSource||!window.AudioContext){failed('Use desktop Chrome for direct streaming.');return}
   let lastPair='', issue=''
@@ -56,19 +56,19 @@ async function connectDirect(toPreview){
    if(!/^http:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+:18181\/[a-f0-9]{32}$/.test(pair))throw Error()
    const accepted=phase==='accepted'||phase==='streaming'||state==='Phone accepted · Reading stream settings'||state==='Phone streaming'
    $('bmGuide').hidden=true
-   $('bmReceiverVersion').hidden=Number(version)>=4
+   $('bmReceiverVersion').hidden=Number(version)>=5
    $('bmPhone').hidden=accepted
    $('bmProgress').hidden=!accepted
    if(accepted){
     issue=''
-    status('Phone connected · '+state)
+    status('Receiver '+(version||'')+' · Phone connected · '+state)
     return
    }
    if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
    const prompt=performance.now()-waitingSince>10000?
     'No phone stream yet. Check the 180 Live destination, stream key and Local Network permission for Blackmagic Camera.':
     'Waiting for the phone…'
-   status('Mac connected · '+(issue||(state&&state!=='Waiting for the phone'?state:prompt)))
+   status('Mac connected · '+(version?'Receiver '+version+' · ':'')+(issue||(state&&state!=='Waiting for the phone'?state:prompt)))
   }
   await refreshPair()
   if(signal.aborted)return

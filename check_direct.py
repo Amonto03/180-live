@@ -21,7 +21,7 @@ LOCAL = 'http://127.0.0.1:18180/'
 client = request.build_opener(request.ProxyHandler({}))
 
 
-def destination():
+def destination(use_hd=False):
     pair = request.Request(LOCAL+'pair', headers={'Origin': ORIGIN})
     with client.open(pair, timeout=3) as response:
         link = json.load(response)['pair']
@@ -31,6 +31,13 @@ def destination():
     assert {(c.get('resolution'), c.get('fps'), c.get('codec')) for c in profiles} == {
         ('1080p','30','H264'), ('1080p','24','H264')}
     assert all(c.findtext('audio-bitrate')=='128000' for c in profiles)
+    if use_hd:
+        with client.open(link+'/180-HD-IP.xml', timeout=3) as response:
+            alternate = ET.fromstring(response.read())
+        assert alternate.findtext('.//service/name')=='180 Live HD'
+        assert alternate.find('.//profile/config').attrib=={'resolution':'HD'}
+        assert alternate.findtext('.//key')==config.findtext('.//key')
+        config=alternate
     return config.findtext('.//url')+'/'+config.findtext('.//key')
 
 
@@ -64,6 +71,7 @@ def test(browser, receiver, output):
     expect(loc('#bmQR')).to_be_visible(timeout=6000)
     assert receiver.poll() is None
     expect(loc('#bmReceiverVersion')).to_be_hidden()
+    expect(loc('#bmStatus')).to_contain_text('Receiver 5')
     # Only one keyframe in the first 30s. Receiver 3 dropped it before
     # Studio joined and the preview timed out even on a healthy connection.
     silent = publish(destination(), video_only=True, gop=900)
@@ -86,7 +94,7 @@ def test(browser, receiver, output):
     click('#blackmagic')
     click('#bmStart')
     expect(loc('#bmStatus')).to_contain_text('Listening for a new stream')
-    sender = publish(destination(), gop=24, source="1920x1080:r=24")
+    sender = publish(destination(use_hd=True), gop=24, source="1920x1080:r=24")
     try:
         expect(loc('#bm')).to_be_hidden(timeout=10000)
         expect(loc('#preSource')).to_have_text('Blackmagic Camera')

@@ -30,7 +30,7 @@ import (
 
 const studio = "https://present.thedominicmontoya.com"
 const local = "127.0.0.1:18180"
-const receiverVersion = "4"
+const receiverVersion = "5"
 
 type packet struct {
 	video, key bool
@@ -99,12 +99,11 @@ func (r *receiver) publisher(c net.Conn) {
 		}
 	}()
 	c.SetDeadline(time.Now().Add(15 * time.Second))
-	sc := &rtmp.ServerConn{RW: c}
-	if sc.Initialize() != nil || sc.AcceptConn() != nil || !sc.Publish {
-		return
-	}
-	if strings.ReplaceAll(sc.URL.Path, "//", "/") != "/live/"+r.key {
-		log.Print("Stream key mismatch. Reimport the current preset.")
+	sc, err := negotiatePublisher(c, r.key)
+	if err != nil {
+		if err == errWrongDestination {
+			log.Print("Stream key mismatch. Reimport the current preset.")
+		}
 		return
 	}
 	// BytesReceived is an atomic transport counter. Only expose counts after
@@ -136,7 +135,7 @@ func (r *receiver) publisher(c net.Conn) {
 	}()
 	// createStream returns stream 1. Signal it before Publish.Start for
 	// encoders that wait for StreamBegin before sending codec headers.
-	if sc.Write(&message.UserControlStreamBegin{StreamID: 1}) != nil || sc.AcceptAction() != nil {
+	if sc.start() != nil {
 		return
 	}
 	log.Print("Phone accepted · Waiting for video and audio")
@@ -406,15 +405,20 @@ func (r *receiver) phone(w http.ResponseWriter, req *http.Request) {
 	switch req.URL.Path {
 	case path:
 		h.Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, phonePage, path, r.host, r.key, path)
-	case path + "/180-Live.xml", path + "/180-IP.xml":
+		fmt.Fprintf(w, phonePage, path, r.host, r.key)
+	case path + "/180-Live.xml", path + "/180-IP.xml", path + "/180-Live-HD.xml", path + "/180-HD-IP.xml":
+		filename := strings.TrimPrefix(req.URL.Path, path+"/")
+		template := preset
+		if filename == "180-Live-HD.xml" || filename == "180-HD-IP.xml" {
+			template = hdPreset
+		}
 		host := r.host
-		if strings.HasSuffix(req.URL.Path, "IP.xml") {
+		if strings.HasSuffix(filename, "IP.xml") {
 			host = r.ip
 		}
 		h.Set("Content-Type", "application/xml")
-		h.Set("Content-Disposition", `attachment; filename="180-Live.xml"`)
-		fmt.Fprintf(w, preset, r.key, host)
+		h.Set("Content-Disposition", `attachment; filename="`+filename+`"`)
+		fmt.Fprintf(w, template, r.key, host)
 	default:
 		http.NotFound(w, req)
 	}
@@ -427,14 +431,31 @@ const preset = `<?xml version="1.0" encoding="UTF-8"?>
 <config resolution="1080p" fps="30" codec="H264"><bitrate>5000000</bitrate><audio-bitrate>128000</audio-bitrate></config>
 <config resolution="1080p" fps="24" codec="H264"><bitrate>5000000</bitrate><audio-bitrate>128000</audio-bitrate></config>
 </profile></profiles></service></streaming>`
+
+// An alternate iPhone preset with a distinct service name so operators can
+// test HD quality without overwriting the explicit H.264 frame-rate settings.
+const hdPreset = `<?xml version="1.0" encoding="UTF-8"?>
+<streaming><service><name>180 Live HD</name><key>%s</key>
+<servers><server><name>Studio</name><url>rtmp://%s:1935/live</url></server></servers>
+<profiles><profile><name>HD</name>
+<config resolution="HD"><bitrate>4000000</bitrate><audio-bitrate>128000</audio-bitrate><keyframe-interval>2</keyframe-interval></config>
+</profile></profiles></service></streaming>`
+
 const phonePage = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>180 Live • Phone setup</title>
 <style>body{background:#090d13;color:#edf5ff;margin:32px auto;max-width:460px;font:17px/1.5 system-ui;padding:0 20px}a{display:block;background:#0070eb;color:white;padding:14px;border-radius:10px;text-decoration:none;text-align:center;font-weight:bold}code{display:block;background:#182336;padding:10px;border-radius:8px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-size:14px}h1{font-size:26px}small{color:#90caff}</style>
 <small>180 LIVE &nbsp; / &nbsp; DIRECT INPUT</small><h1>Blackmagic Camera</h1>
-<a href="%s/180-Live.xml" download>Download 180-Live.xml</a>
-<p>Save to Files. In Blackmagic Camera, open <b>Settings → Live Stream → Platform → Import Stream Settings</b> and choose the XML file.</p>
-<p>Select <b>180 Live</b>. If the key is empty, copy it below. Enable audio and start streaming in the app. The HD preset lists 1080p at 30 and 24 fps. If the live rate stays at 0.0 Mb/s, stop streaming and try HD, Rec. 709 and 30 fps.</p>
-Server<code>rtmp://%s:1935/live</code>Stream key<code>%s</code>
-<p>Keep this key private. Reuse the saved preset each time. If the network blocks local names, <a href="%s/180-IP.xml" download>Download current IP preset</a> and reimport after address changes.</p>`
+<p>If the rate stays at <b>0.0 Mb/s</b>, stop streaming and try the 4 Mb/s HD preset.</p>
+<a href="%[1]s/180-Live-HD.xml" download>Download 180 Live HD</a>
+<ol><li>Save <b>180-Live-HD.xml</b> to Files.</li>
+<li>In Blackmagic Camera, open <b>Settings → Live Stream → Platform → Import Stream Settings</b> and choose the file.</li>
+<li>Select <b>180 Live HD</b> as the destination. If the key is empty, copy it below. Leave the camera settings unchanged for this test.</li>
+<li>Enable audio and start streaming. Verify the picture and audio meter in Studio before TAKE.</li></ol>
+Server<code>rtmp://%[2]s:1935/live</code>Stream key<code>%[3]s</code>
+<p>Keep the key and downloaded files private. If local names fail, import the IP version again whenever the computer’s address changes.</p>
+<a href="%[1]s/180-HD-IP.xml" download>180 Live HD · Current IP</a>
+<details><summary>Original 180 Live preset</summary><p>H.264 at 1080p, 30 or 24 fps. Select <b>180 Live</b> after import.</p>
+<a href="%[1]s/180-Live.xml" download>Download 180-Live.xml</a>
+<p><a href="%[1]s/180-IP.xml" download>180 Live · Current IP</a></p></details>`
 
 // A stable Bonjour name keeps the phone preset valid across DHCP changes.
 func localName(ip string) string {
@@ -512,14 +533,16 @@ func (r *receiver) accept(in net.Listener) {
 func main() {
 	preferred := flag.String("ip", "", "Local private IPv4 address for phone input")
 	rotate := flag.Bool("rotate-key", false, "Replace the saved stream key and invalidate old phone presets")
+	console := flag.Bool("console", false, "Run in Terminal without a Finder status window")
 	flag.Parse()
+	window := finderLaunch(*console)
 	desktop, err := net.Listen("tcp4", local)
 	if err != nil {
-		log.Fatal("Close other receiver instances. ", err)
+		launchError(window, "Another receiver may be running. Press Control-C in its Terminal window or click Stop Receiver in the older app, then reopen this copy.", err)
 	}
 	key, err := streamKey(*rotate)
 	if err != nil {
-		log.Fatal("Cannot open the private stream key. ", err)
+		launchError(window, "Cannot open the saved stream key in Application Support.", err)
 	}
 	var current atomic.Pointer[receiver]
 	serve := func(listener net.Listener, fn http.HandlerFunc) *http.Server {
@@ -538,6 +561,13 @@ func main() {
 	var in net.Listener
 	var setup *http.Server
 	last := "-"
+	stopped := make(chan struct{})
+	var dialog *exec.Cmd
+	defer func() {
+		if dialog != nil && dialog.Process != nil {
+			_ = dialog.Process.Kill()
+		}
+	}()
 	for {
 		ip := address(*preferred)
 		if ip != last {
@@ -554,11 +584,11 @@ func main() {
 				r := &receiver{ip: ip, host: localName(ip), key: key}
 				in, err = net.Listen("tcp4", ip+":1935")
 				if err != nil {
-					log.Fatal(err)
+					launchError(window, "The camera port is unavailable. Close the other streaming receiver and reopen this app.", err)
 				}
 				phone, err := net.Listen("tcp4", ip+":18181")
 				if err != nil {
-					log.Fatal(err)
+					launchError(window, "The phone setup port is unavailable. Close the other receiver and reopen this app.", err)
 				}
 				setup = serve(phone, r.phone)
 				go r.accept(in)
@@ -566,6 +596,17 @@ func main() {
 				log.Print("180 Live Receiver ", receiverVersion, " ready on ", ip)
 			}
 		}
-		time.Sleep(3 * time.Second)
+		if window && dialog == nil {
+			dialog = receiverDialog("The receiver is running. Leave this window open while using your phone.\n\nIn Chrome, open "+studio+" and choose Blackmagic Camera → Connect to Preview. Studio shows the connection and audio status.\n\nUse a trusted local network. Stop the phone stream before closing the receiver.", "Stop Receiver")
+			if err := dialog.Start(); err != nil {
+				log.Fatal("Could not open receiver window.")
+			}
+			go func() { _ = dialog.Wait(); close(stopped) }()
+		}
+		select {
+		case <-stopped:
+			return
+		case <-time.After(3 * time.Second):
+		}
 	}
 }

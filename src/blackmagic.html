@@ -38,23 +38,23 @@
     <p id="bmHow"></p>
     <details><summary>First-time setup and receiver download</summary>
     <ol>
-     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 4</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 5</a>. Unzip it and open the app. Leave the receiver window open.</li>
      <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
      <li>Connect below for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
     </ol>
-    <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
+    <p>Development build without Apple notarization. <a href="https://support.apple.com/en-us/102445" target="_blank" rel="noreferrer">Apple’s guidance on opening apps</a>. RTMP and setup use unencrypted local connections. Click Stop Receiver when done.</p>
     </details>
    </div>
-    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 4</a> for improved stream startup. Stop the old copy first.</p>
+    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 5</a> for Blackmagic stream startup. Press Control-C in the old Terminal window first.</p>
    <div id="bmProgress" hidden>
     <p><b>Leave this window open. No need to scan again.</b></p>
-    <p>Check the <b>LIVE</b> panel in Blackmagic Camera. Look for <b>180 Live</b> and a rate above 0 Mb/s.</p>
-    <p>If the rate stays at <b>0.0 Mb/s</b>, stop the stream. Try <b>HD</b> and <b>Rec. 709</b> in Settings → Record, set the camera to <b>30 fps</b> and restart the stream. These settings also affect local recordings.</p>
+    <p>Check the <b>LIVE</b> panel in Blackmagic Camera. Look for <b>180 Live</b> or <b>180 Live HD</b> and a rate above 0 Mb/s.</p>
+    <p>If the rate stays at <b>0.0 Mb/s</b>, stop streaming. With Receiver 5, scan the setup code when it returns and import <b>180 Live HD</b>. This keeps your original preset.</p>
    </div>
    <div id="bmPhone" hidden>
     <b>Already set up? Start streaming to 180 Live on your phone.</b>
     <canvas id="bmQR" aria-label="Private phone setup QR code"></canvas>
-    <p>For a new phone, scan the code and download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
+    <p>For setup or a stream stuck at zero, scan and save the preset to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose the imported platform, enable audio and start streaming.</p>
     <p>Keep this code private. If the phone cannot reach the Mac by name, use the current IP preset on the setup page.</p>
    </div>
   </div>

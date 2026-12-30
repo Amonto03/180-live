@@ -159,7 +159,7 @@ func (s *phoneSource) reason(err error) string {
 		case s.video || s.aac:
 			return "Stream settings arrived without media. Check the stream timer and Mbps in Blackmagic Camera."
 		default:
-			return "No video or AAC packets arrived. Start streaming to 180 Live in Blackmagic Camera and check the timer and Mbps."
+			return "No video or AAC packets arrived. If LIVE stays at zero, stop streaming and try the 180 Live HD preset."
 		}
 	}
 	msg := strings.ToLower(err.Error())

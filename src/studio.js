@@ -18,6 +18,7 @@ const isCam=s=>['Worship','Camera','Slides + Cam'].includes(s)
 let source='sample'
 const unavailable=()=>failed.has('camera')||source==='waiting'||source==='lost'
 function cameraNotice(){
+ if(browserLost&&lastBlackmagic)return 'Blackmagic input lost · reconnect in Blackmagic Camera and verify Preview before TAKE'
  if(browserLost)return 'Camera unavailable · reconnect in Inputs or select the stage photo'
  if(source==='lost')return 'Camera lost · reconnect and select it in the Mac Camera menu, or choose Use Sample'
  if(source==='waiting')return nativeSelected?'Waiting for a picture from the Mac camera':'Waiting for a picture from the camera'
@@ -42,7 +43,17 @@ function log(s){history.unshift(new Date().toLocaleTimeString()+'  '+s);let li=d
 function toast(s){txt('toast',s);$('toast').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('toast').hidden=true,3000)}
 function go(id){page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===id));window.scrollTo(0,0);if(id==='live')render()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))
-function drawImage(ctx,img,z=1,a=.5,b=.5){let w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight;if(!w||!h||img.readyState<2)return;let sw=Math.min(w,h*16/9)/z,sh=sw*9/16;ctx.drawImage(img,(w-sw)*a,(h-sh)*b,sw,sh,0,0,960,540)}
+// Frame presets operate inside the approved monitor crop, never outside it.
+function drawImage(ctx,img,z=1,a=.5,b=.5){
+ const w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight
+ if(!w||!h||img.readyState<2)return
+ const crop=monitorCrops.get(img)
+ const width=Math.min(w,h*16/9)/(crop?.zoom||1),height=width*9/16
+ const sw=width/z,sh=height/z
+ const x=crop?(w-width)*crop.pan+(width-sw)*a:(w-sw)*a
+ const y=crop?(h-height)*crop.tilt+(height-sh)*b:(h-sh)*b
+ ctx.drawImage(img,x,y,sw,sh,0,0,960,540)
+}
 function draw(canvas,mode,idx){
  let scene=mode==='room'?room:mode==='program'?program:mode==='preview'?preview:'Camera',n=idx??(mode==='preview'?pShot:shot)
  let ctx=canvas.getContext('2d');ctx.setTransform(canvas.width/960,0,0,canvas.height/540,0,0)
@@ -393,6 +404,7 @@ window.receiveCamera=(data,state='sample')=>{
  image.src=data
 }
 /*__DEVICES__*/
+/*__BLACKMAGIC__*/
 /*__RECORDING__*/
 const recording=createRecorder()
 window.studio={go,draw,arm,fault,cameraNotice,openOutput,roomState:()=>({scene:room,text:roomText}),lyrics(s){

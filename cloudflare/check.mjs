@@ -62,7 +62,7 @@ test('build contains the complete offline rehearsal with valid inline JavaScript
   const html = page.toString();
   assert.match(html, /LOCAL · OFF AIR/);
   assert.match(html, /connect-src 'none'/);
-  assert.doesNotMatch(html, /__PHOTO__|__RUNDOWN__|__DEVICES__|__RECORDING__/);
+  assert.doesNotMatch(html, /__PHOTO__|__RUNDOWN__|__DEVICES__|__BLACKMAGIC__|__RECORDING__/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length >= 4);
   for (const [, source] of scripts) new Script(source);

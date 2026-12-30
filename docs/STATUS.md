@@ -10,6 +10,12 @@ Studio and Present still share one browser process. The public site opens direct
 - Present includes batch song paste, keyboard slide control, separate room status and an expanded sample rundown. The phone alerts, network and fault exercises are simulated. No YouTube or venue hardware connection is configured.
 - Linux Chromium checks cover browser-generated test inputs, independent output canvases, camera recovery, clip encoding with and without audio, recording persistence, show save conflicts, one-use sign-off and Mountain Time scheduling across seasons. The Mac launcher, Safari, real devices, external displays, long sessions and booth routing remain unverified.
 
+## Blackmagic Camera input
+
+Studio accepts a Blackmagic Camera monitor window via desktop browser window sharing, or a clean HDMI feed through a named USB capture device. The phone and controller pair inside Blackmagic Camera. No browser webcam on the phone, microphone, uploaded frames, pairing server or credentials are involved. See [Quick Start](../Quick-Start.md).
+
+Chromium’s synthetic window and camera tracks passed preview, crop, cancellation, desktop rejection, signal loss, manual TAKE and disconnect tests. Verify actual Mac and iPhone pairing, latency, overlays and capture hardware in the room. Window capture cannot detect a frozen phone feed while the controller window itself remains active.
+
 ## Camera recovery and Present cues
 
 - A Mac source change or disconnect now blocks camera scenes until a picture decodes or the operator explicitly selects the sample. Verify Preview and press TAKE. Reset, re-arming and Help’s simulated Restore inputs cannot approve a recovered picture. A healthy, approved source still follows the normal opening.

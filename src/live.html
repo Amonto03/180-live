@@ -34,10 +34,11 @@
 <section class="page active" id="live">
 <div class="lrow apart lhead"><b id="eventName">ONE80 Saturday Night</b><span class="dim" id="lstatus">Local production</span><b id="lclock"></b></div>
 <div class="tools">
-<button id="inputs">Inputs</button><span class="dim" id="cameraStatus">Stage photo</span>
+<button id="inputs">Inputs</button><button id="blackmagic" aria-pressed="false" aria-haspopup="dialog">Blackmagic Camera</button><span class="dim" id="cameraStatus">Stage photo</span>
 <span class="spacer"></span><button id="roomOut">Room ↗</button><button id="programOut">Program ↗</button>
 <button id="recordStart">Record</button><button id="recordStop" hidden>Stop recording</button>
 </div>
+<!-- BLACKMAGIC -->
 <dialog id="devices" aria-labelledby="deviceTitle">
 <div class="lrow apart"><b id="deviceTitle">Local inputs</b><button id="closeInputs">Done</button></div>
 <p class="dim">Choose a device and connect it. Video and audio stay on this device. Inputs remain active until stopped or the page closes.</p>

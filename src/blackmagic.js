@@ -1,0 +1,168 @@
+// Blackmagic Camera handles the phone connection. Only acquire an operator-selected
+// monitor window or a specific video input, never the default webcam or audio.
+const monitorCrops=new WeakMap()
+let lastBlackmagic=false
+;(()=>{
+ const dialog=$('bm'), start=$('bmStart'), select=$('bmDevice')
+ const status=message=>txt('bmStatus',message)
+ let wired=false, staged=null, revision=0, listRevision=0, frame
+ function discard(){
+  revision++
+  cancelAnimationFrame(frame)
+  const old=staged
+  staged=null
+  if(old){
+   stopTracks(old.stream)
+   old.video.srcObject=null
+  }
+  $('bmPreview').getContext('2d').clearRect(0,0,960,540)
+ }
+ function controls(){
+  const checking=!!staged
+  $('bmCheck').hidden=$('bmBack').hidden=$('bmUse').hidden=!checking
+  $('bmSetup').hidden=start.hidden=checking
+  $('bmStop').hidden=checking||!inputs.video?.blackmagic
+  $('bmMac').hidden=wired
+  $('bmHdmi').hidden=!wired
+  $('bmWifi').setAttribute('aria-pressed',String(!wired))
+  $('bmWired').setAttribute('aria-pressed',String(wired))
+  start.textContent=wired?'Check capture':'Choose window'
+  start.disabled=nativeSelected||(wired?!select.value:!devices?.getDisplayMedia)
+ }
+ async function listCapture(){
+  const seq=++listRevision
+  const previous=select.value
+  select.replaceChildren(new Option('Select a capture device',''))
+  controls()
+  let list=[]
+  try{list=await devices?.enumerateDevices()||[]}catch{}
+  if(seq!==listRevision||!dialog.open||!wired||staged)return
+  for(const d of list){
+   if(d.kind==='videoinput'&&d.deviceId&&d.deviceId!=='default'&&d.label)
+    select.add(new Option(d.label,d.deviceId))
+  }
+  if(select.options.length<2)status('No named devices. Check the USB connection and site camera permission.')
+  else{
+   select.value=previous
+   status('Select the USB capture input that carries the phone picture.')
+  }
+  controls()
+ }
+ function setup(useWire){
+  discard()
+  wired=useWire
+  $('bmRefresh').disabled=false
+  controls()
+  status('')
+  if(nativeSelected)status('Stop the Mac camera from its Camera menu first.')
+  else if(wired)listCapture()
+  else if(!devices?.getDisplayMedia)status('Open Studio in desktop Chrome for window sharing, or use HDMI capture.')
+  else if(inputs.video?.blackmagic)status('Connected. Disconnect here or choose a replacement window.')
+ }
+ function paint(){
+  if(!staged)return
+  const video=staged.video
+  monitorCrops.set(video,{zoom:+$('bmZoom').value,pan:+$('bmPan').value,tilt:+$('bmTilt').value})
+  drawImage($('bmPreview').getContext('2d'),video)
+  frame=requestAnimationFrame(paint)
+ }
+ function failed(message){
+  discard()
+  controls()
+  $('bmRefresh').disabled=false
+  status(message)
+ }
+ async function acquire(){
+  if(start.disabled||staged)return
+  const seq=++revision, device=select.value, hdmi=wired
+  start.disabled=$('bmRefresh').disabled=true
+  status('Waiting for the picture…')
+  let stream
+  try{
+   stream=hdmi?await devices.getUserMedia({
+    audio:false,video:{deviceId:{exact:device},width:{ideal:1920},height:{ideal:1080}}
+   }):await devices.getDisplayMedia({
+    audio:false,video:{displaySurface:'window',frameRate:{ideal:30,max:60}},
+    selfBrowserSurface:'exclude',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'
+   })
+   if(seq!==revision){stopTracks(stream);return}
+   const track=stream.getVideoTracks()[0]
+   if(!track||stream.getTracks().length!==1||(!hdmi&&track.getSettings().displaySurface!=='window')){
+    stopTracks(stream)
+    failed('Select only the Blackmagic Camera window in desktop Chrome. Tabs and entire screens are blocked.')
+    return
+   }
+   const video=document.createElement('video')
+   const candidate={stream,video,blackmagic:hdmi?'HDMI':'Window'}
+   staged=candidate
+   const lost=()=>{
+    if(staged===candidate)failed('The picture stopped. Reconnect and try again.')
+    if(inputs.video===candidate){
+     cameraOff(true)
+     if(dialog.open&&!staged){controls();status('Signal lost. Reconnect to check the picture again.')}
+    }
+   }
+   track.onended=track.onmute=video.onerror=lost
+   video.muted=true
+   video.playsInline=true
+   video.srcObject=stream
+   let timer
+   try{
+    await Promise.race([video.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error()),10000)})])
+   }finally{clearTimeout(timer)}
+   if(staged!==candidate)return
+   if(track.readyState!=='live'||track.muted||!video.videoWidth)throw Error()
+   $('bmZoom').value=1
+   $('bmPan').value=$('bmTilt').value=.5
+   status((hdmi?'HDMI':'Window')+' · '+video.videoWidth+'×'+video.videoHeight+
+    ' · Applying replaces the camera. If it is in Program, Program will switch to Standby.')
+   controls()
+   paint()
+  }catch(error){
+   stopTracks(stream)
+   if(seq!==revision)return
+   failed(!hdmi&&error.name==='NotAllowedError'?
+    'Window sharing canceled or blocked. Check macOS Privacy & Security → Screen & System Audio Recording for your browser.':inputError(error))
+  }
+ }
+ function use(){
+  const next=staged
+  if(!next||nativeSelected||!next.video.videoWidth||next.stream.getVideoTracks()[0].readyState!=='live')return
+  const video=next.video,w=video.videoWidth,h=video.videoHeight
+  // Read the latest slider positions even if Apply lands between animation frames.
+  cancelAnimationFrame(frame)
+  paint()
+  staged=null
+  discard()
+  releaseInput('video')
+  inputs.video=next
+  browserLost=false
+  blockCamera()
+  source='connected'
+  camera=video
+  if(next.blackmagic==='Window'){
+   video.onresize=()=>{
+    if(inputs.video===next&&(video.videoWidth!==w||video.videoHeight!==h))cameraOff(true)
+   }
+  }
+  $('stopVideo').disabled=false
+  $('blackmagic').setAttribute('aria-pressed','true')
+  txt('cameraStatus','Blackmagic · '+next.blackmagic+' · '+w+'×'+h)
+  txt('videoInfo','Blackmagic Camera connected. Verify Preview before TAKE.')
+  previewCamera()
+  refresh()
+  dialog.close()
+ }
+ click('blackmagic',()=>{dialog.showModal();setup(inputs.video?.blackmagic==='HDMI')})
+ click('bmClose',()=>dialog.close())
+ click('bmWifi',()=>setup(false))
+ click('bmWired',()=>setup(true))
+ click('bmRefresh',listCapture)
+ select.onchange=controls
+ click('bmStart',acquire)
+ click('bmUse',use)
+ click('bmStop',()=>{cameraOff();dialog.close()})
+ click('bmBack',()=>setup(wired))
+ dialog.addEventListener('close',discard)
+ window.addEventListener('pagehide',discard)
+})()

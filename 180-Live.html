@@ -34,10 +34,73 @@
 <section class="page active" id="live">
 <div class="lrow apart lhead"><b id="eventName">ONE80 Saturday Night</b><span class="dim" id="lstatus">Local production</span><b id="lclock"></b></div>
 <div class="tools">
-<button id="inputs">Inputs</button><span class="dim" id="cameraStatus">Stage photo</span>
+<button id="inputs">Inputs</button><button id="blackmagic" aria-pressed="false" aria-haspopup="dialog">Blackmagic Camera</button><span class="dim" id="cameraStatus">Stage photo</span>
 <span class="spacer"></span><button id="roomOut">Room ↗</button><button id="programOut">Program ↗</button>
 <button id="recordStart">Record</button><button id="recordStop" hidden>Stop recording</button>
 </div>
+<style>
+#live #blackmagic{display:inline-flex;align-items:center;gap:7px;background:#192f46;color:#b6ddff;border-color:#345775}
+#live #blackmagic:before{content:"";width:8px;height:13px;border:1.6px solid currentColor;border-radius:3px}
+#live #blackmagic[aria-pressed=true]{background:#10372d;border-color:#30a679;color:#70efc5}
+#bm{background:#111923;border:1px solid #36495e;color:#edf5ff;width:min(530px,94vw);border-radius:16px;padding:22px;margin:auto;max-height:94dvh;box-shadow:0 20px 70px #0009}
+#bm::backdrop{background:#030912cd}
+#bm h2{margin:0;font-size:20px}
+#bm p,#bm ol{font-size:14px;color:#b9c9dd;line-height:1.52}
+#bm ol{padding-left:20px}#bm li{padding-left:4px;margin:10px 0}#bm li::marker{font-weight:700;color:#7cbcff}
+#bm b{color:#f6faff}#live #bm button{font-size:13px;padding:9px 12px}
+#bm .choices{display:flex;gap:6px;margin:18px 0}
+#bm .choices button{flex:1}#live #bm button[aria-pressed=true]{border-color:#4999ed;background:#17365a;color:#c5e5ff}
+#bm #bmStatus{font-size:13px;color:#a8d4ff;overflow-wrap:anywhere;margin:13px 0}
+#bm canvas{display:block;width:100%;background:black;aspect-ratio:16/9;border-radius:8px;max-height:37vh;object-fit:contain}
+#live #bm label{font-size:13px;display:grid;grid-template-columns:80px 1fr;margin:6px 0}
+#bm input{width:100%;accent-color:#40a3ff}
+#bm select{max-width:100%;width:100%;text-overflow:ellipsis}
+#live #bmClose{background:transparent;color:#ccd9e9}
+#live #bmStop{color:#ffafb1;border-color:#9d4549}
+#bm .foot{margin-top:15px;padding-top:14px;border-top:1px solid #293747}
+</style>
+<dialog id="bm" aria-labelledby="bmTitle">
+ <div class="lrow apart"><h2 id="bmTitle">Blackmagic Camera</h2><button id="bmClose">Close</button></div>
+ <div id="bmSetup">
+  <div class="choices">
+   <button id="bmWifi" aria-pressed="true">Mac monitor · Wi-Fi</button>
+   <button id="bmWired" aria-pressed="false">HDMI · USB capture</button>
+  </div>
+  <div id="bmMac">
+   <p>Use <a href="https://apps.apple.com/us/app/blackmagic-camera/id6449580241" target="_blank" rel="noreferrer">Blackmagic Camera</a> on both devices. Connect them to the same Wi-Fi. The Mac app requires Apple silicon and macOS 15 or later.</p>
+   <ol>
+    <li><b>On your phone</b>, open Settings → Remote Camera Control. Enable it, choose <b>Remote Camera</b> and set a password. Choose <b>Monitor Only</b>.</li>
+    <li><b>On your Mac</b>, choose <b>Controller</b> in Blackmagic Camera. Add the phone, enter its password there and open the single-camera view. Keep the window visible.</li>
+    <li>Click below and choose <b>Window → Blackmagic Camera</b>. Check the picture and crop out controls. Only the selected window is used.</li>
+   </ol>
+  </div>
+  <div id="bmHdmi" hidden>
+   <ol>
+    <li>In the phone’s Blackmagic Camera app open <b>Settings → Monitor → HDMI Out</b>. Choose <b>Video Feed</b> and enable <b>Clean Feed</b>.</li>
+    <li>Connect a compatible phone HDMI adapter to an HDMI capture device. Plug its USB output into this computer. A computer’s HDMI output cannot receive video.</li>
+    <li>Choose the capture device below. If its name is hidden, allow camera access in site settings and refresh devices.</li>
+   </ol>
+   <select id="bmDevice" aria-label="HDMI capture device"></select>
+   <div class="lrow"><button id="bmRefresh">Refresh devices</button></div>
+  </div>
+ </div>
+ <div id="bmCheck" hidden>
+  <p>Check for a moving picture. Only this 16:9 crop will reach Studio. Keep the source window on the same view and size.</p>
+  <canvas id="bmPreview" width="960" height="540" aria-label="Blackmagic framing preview"></canvas>
+  <label>Crop<input id="bmZoom" type="range" min="1" max="4" step=".01" value="1"></label>
+  <label>Horizontal<input id="bmPan" type="range" min="0" max="1" step=".005" value=".5"></label>
+  <label>Vertical<input id="bmTilt" type="range" min="0" max="1" step=".005" value=".5"></label>
+ </div>
+ <p id="bmStatus" role="status"></p>
+ <div class="lrow apart foot">
+  <span class="dim">Video only · No upload</span>
+  <button id="bmStop" hidden>Disconnect</button>
+  <button id="bmBack" hidden>Back</button>
+  <button id="bmStart" class="lblue">Choose window</button>
+  <button id="bmUse" class="lblue" hidden>Use in Preview</button>
+ </div>
+</dialog>
+
 <dialog id="devices" aria-labelledby="deviceTitle">
 <div class="lrow apart"><b id="deviceTitle">Local inputs</b><button id="closeInputs">Done</button></div>
 <p class="dim">Choose a device and connect it. Video and audio stay on this device. Inputs remain active until stopped or the page closes.</p>
@@ -1150,6 +1213,7 @@ const isCam=s=>['Worship','Camera','Slides + Cam'].includes(s)
 let source='sample'
 const unavailable=()=>failed.has('camera')||source==='waiting'||source==='lost'
 function cameraNotice(){
+ if(browserLost&&lastBlackmagic)return 'Blackmagic input lost · reconnect in Blackmagic Camera and verify Preview before TAKE'
  if(browserLost)return 'Camera unavailable · reconnect in Inputs or select the stage photo'
  if(source==='lost')return 'Camera lost · reconnect and select it in the Mac Camera menu, or choose Use Sample'
  if(source==='waiting')return nativeSelected?'Waiting for a picture from the Mac camera':'Waiting for a picture from the camera'
@@ -1174,7 +1238,17 @@ function log(s){history.unshift(new Date().toLocaleTimeString()+'  '+s);let li=d
 function toast(s){txt('toast',s);$('toast').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('toast').hidden=true,3000)}
 function go(id){page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===id));window.scrollTo(0,0);if(id==='live')render()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))
-function drawImage(ctx,img,z=1,a=.5,b=.5){let w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight;if(!w||!h||img.readyState<2)return;let sw=Math.min(w,h*16/9)/z,sh=sw*9/16;ctx.drawImage(img,(w-sw)*a,(h-sh)*b,sw,sh,0,0,960,540)}
+// Frame presets operate inside the approved monitor crop, never outside it.
+function drawImage(ctx,img,z=1,a=.5,b=.5){
+ const w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight
+ if(!w||!h||img.readyState<2)return
+ const crop=monitorCrops.get(img)
+ const width=Math.min(w,h*16/9)/(crop?.zoom||1),height=width*9/16
+ const sw=width/z,sh=height/z
+ const x=crop?(w-width)*crop.pan+(width-sw)*a:(w-sw)*a
+ const y=crop?(h-height)*crop.tilt+(height-sh)*b:(h-sh)*b
+ ctx.drawImage(img,x,y,sw,sh,0,0,960,540)
+}
 function draw(canvas,mode,idx){
  let scene=mode==='room'?room:mode==='program'?program:mode==='preview'?preview:'Camera',n=idx??(mode==='preview'?pShot:shot)
  let ctx=canvas.getContext('2d');ctx.setTransform(canvas.width/960,0,0,canvas.height/540,0,0)
@@ -1524,7 +1598,7 @@ window.receiveCamera=(data,state='sample')=>{
  }
  image.src=data
 }
-// Permission is requested only by the two connect buttons. Never route to speakers.
+// Permission is requested only after an operator selects an input. Never route to speakers.
 const devices = navigator.mediaDevices
 const inputs = {video:null, audio:null}
 const generation = {video:0, audio:0}
@@ -1552,6 +1626,10 @@ function releaseInput(kind){
  generation[kind]++
  const input=inputs[kind]
  inputs[kind]=null
+ if(kind==='video'){
+  lastBlackmagic=!!input?.blackmagic
+  $('blackmagic').setAttribute('aria-pressed','false')
+ }
  stopTracks(input?.stream)
  input?.context?.close().catch(()=>{})
  if(input?.video){input.video.pause();input.video.srcObject=null}
@@ -1566,6 +1644,7 @@ function cameraOff(lost=false){
  blockCamera()
  txt('cameraStatus',lost?'Camera lost':'Stage photo')
  txt('videoInfo',lost?'Signal lost. Reconnect and verify Preview before TAKE.':'Stage photo selected. Verify Preview before TAKE.')
+ if(lost)$('stopVideo').disabled=false
  if(!lost)previewCamera()
  log(lost?'Camera signal lost':'Camera disconnected by operator')
 }
@@ -1718,6 +1797,175 @@ window.addEventListener('pagehide',()=>{
  if(inputs.video)cameraOff(true)
  releaseInput('audio')
 })
+
+// Blackmagic Camera handles the phone connection. Only acquire an operator-selected
+// monitor window or a specific video input, never the default webcam or audio.
+const monitorCrops=new WeakMap()
+let lastBlackmagic=false
+;(()=>{
+ const dialog=$('bm'), start=$('bmStart'), select=$('bmDevice')
+ const status=message=>txt('bmStatus',message)
+ let wired=false, staged=null, revision=0, listRevision=0, frame
+ function discard(){
+  revision++
+  cancelAnimationFrame(frame)
+  const old=staged
+  staged=null
+  if(old){
+   stopTracks(old.stream)
+   old.video.srcObject=null
+  }
+  $('bmPreview').getContext('2d').clearRect(0,0,960,540)
+ }
+ function controls(){
+  const checking=!!staged
+  $('bmCheck').hidden=$('bmBack').hidden=$('bmUse').hidden=!checking
+  $('bmSetup').hidden=start.hidden=checking
+  $('bmStop').hidden=checking||!inputs.video?.blackmagic
+  $('bmMac').hidden=wired
+  $('bmHdmi').hidden=!wired
+  $('bmWifi').setAttribute('aria-pressed',String(!wired))
+  $('bmWired').setAttribute('aria-pressed',String(wired))
+  start.textContent=wired?'Check capture':'Choose window'
+  start.disabled=nativeSelected||(wired?!select.value:!devices?.getDisplayMedia)
+ }
+ async function listCapture(){
+  const seq=++listRevision
+  const previous=select.value
+  select.replaceChildren(new Option('Select a capture device',''))
+  controls()
+  let list=[]
+  try{list=await devices?.enumerateDevices()||[]}catch{}
+  if(seq!==listRevision||!dialog.open||!wired||staged)return
+  for(const d of list){
+   if(d.kind==='videoinput'&&d.deviceId&&d.deviceId!=='default'&&d.label)
+    select.add(new Option(d.label,d.deviceId))
+  }
+  if(select.options.length<2)status('No named devices. Check the USB connection and site camera permission.')
+  else{
+   select.value=previous
+   status('Select the USB capture input that carries the phone picture.')
+  }
+  controls()
+ }
+ function setup(useWire){
+  discard()
+  wired=useWire
+  $('bmRefresh').disabled=false
+  controls()
+  status('')
+  if(nativeSelected)status('Stop the Mac camera from its Camera menu first.')
+  else if(wired)listCapture()
+  else if(!devices?.getDisplayMedia)status('Open Studio in desktop Chrome for window sharing, or use HDMI capture.')
+  else if(inputs.video?.blackmagic)status('Connected. Disconnect here or choose a replacement window.')
+ }
+ function paint(){
+  if(!staged)return
+  const video=staged.video
+  monitorCrops.set(video,{zoom:+$('bmZoom').value,pan:+$('bmPan').value,tilt:+$('bmTilt').value})
+  drawImage($('bmPreview').getContext('2d'),video)
+  frame=requestAnimationFrame(paint)
+ }
+ function failed(message){
+  discard()
+  controls()
+  $('bmRefresh').disabled=false
+  status(message)
+ }
+ async function acquire(){
+  if(start.disabled||staged)return
+  const seq=++revision, device=select.value, hdmi=wired
+  start.disabled=$('bmRefresh').disabled=true
+  status('Waiting for the picture…')
+  let stream
+  try{
+   stream=hdmi?await devices.getUserMedia({
+    audio:false,video:{deviceId:{exact:device},width:{ideal:1920},height:{ideal:1080}}
+   }):await devices.getDisplayMedia({
+    audio:false,video:{displaySurface:'window',frameRate:{ideal:30,max:60}},
+    selfBrowserSurface:'exclude',monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'
+   })
+   if(seq!==revision){stopTracks(stream);return}
+   const track=stream.getVideoTracks()[0]
+   if(!track||stream.getTracks().length!==1||(!hdmi&&track.getSettings().displaySurface!=='window')){
+    stopTracks(stream)
+    failed('Select only the Blackmagic Camera window in desktop Chrome. Tabs and entire screens are blocked.')
+    return
+   }
+   const video=document.createElement('video')
+   const candidate={stream,video,blackmagic:hdmi?'HDMI':'Window'}
+   staged=candidate
+   const lost=()=>{
+    if(staged===candidate)failed('The picture stopped. Reconnect and try again.')
+    if(inputs.video===candidate){
+     cameraOff(true)
+     if(dialog.open&&!staged){controls();status('Signal lost. Reconnect to check the picture again.')}
+    }
+   }
+   track.onended=track.onmute=video.onerror=lost
+   video.muted=true
+   video.playsInline=true
+   video.srcObject=stream
+   let timer
+   try{
+    await Promise.race([video.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error()),10000)})])
+   }finally{clearTimeout(timer)}
+   if(staged!==candidate)return
+   if(track.readyState!=='live'||track.muted||!video.videoWidth)throw Error()
+   $('bmZoom').value=1
+   $('bmPan').value=$('bmTilt').value=.5
+   status((hdmi?'HDMI':'Window')+' · '+video.videoWidth+'×'+video.videoHeight+
+    ' · Applying replaces the camera. If it is in Program, Program will switch to Standby.')
+   controls()
+   paint()
+  }catch(error){
+   stopTracks(stream)
+   if(seq!==revision)return
+   failed(!hdmi&&error.name==='NotAllowedError'?
+    'Window sharing canceled or blocked. Check macOS Privacy & Security → Screen & System Audio Recording for your browser.':inputError(error))
+  }
+ }
+ function use(){
+  const next=staged
+  if(!next||nativeSelected||!next.video.videoWidth||next.stream.getVideoTracks()[0].readyState!=='live')return
+  const video=next.video,w=video.videoWidth,h=video.videoHeight
+  // Read the latest slider positions even if Apply lands between animation frames.
+  cancelAnimationFrame(frame)
+  paint()
+  staged=null
+  discard()
+  releaseInput('video')
+  inputs.video=next
+  browserLost=false
+  blockCamera()
+  source='connected'
+  camera=video
+  if(next.blackmagic==='Window'){
+   video.onresize=()=>{
+    if(inputs.video===next&&(video.videoWidth!==w||video.videoHeight!==h))cameraOff(true)
+   }
+  }
+  $('stopVideo').disabled=false
+  $('blackmagic').setAttribute('aria-pressed','true')
+  txt('cameraStatus','Blackmagic · '+next.blackmagic+' · '+w+'×'+h)
+  txt('videoInfo','Blackmagic Camera connected. Verify Preview before TAKE.')
+  previewCamera()
+  refresh()
+  dialog.close()
+ }
+ click('blackmagic',()=>{dialog.showModal();setup(inputs.video?.blackmagic==='HDMI')})
+ click('bmClose',()=>dialog.close())
+ click('bmWifi',()=>setup(false))
+ click('bmWired',()=>setup(true))
+ click('bmRefresh',listCapture)
+ select.onchange=controls
+ click('bmStart',acquire)
+ click('bmUse',use)
+ click('bmStop',()=>{cameraOff();dialog.close()})
+ click('bmBack',()=>setup(wired))
+ dialog.addEventListener('close',discard)
+ window.addEventListener('pagehide',discard)
+})()
 
 // An explicit, short Program capture. Only the canvas track belongs to us.
 // Audio is borrowed from the selected input and never sent to a speaker.

@@ -1,4 +1,4 @@
-// Permission is requested only by the two connect buttons. Never route to speakers.
+// Permission is requested only after an operator selects an input. Never route to speakers.
 const devices = navigator.mediaDevices
 const inputs = {video:null, audio:null}
 const generation = {video:0, audio:0}
@@ -26,6 +26,10 @@ function releaseInput(kind){
  generation[kind]++
  const input=inputs[kind]
  inputs[kind]=null
+ if(kind==='video'){
+  lastBlackmagic=!!input?.blackmagic
+  $('blackmagic').setAttribute('aria-pressed','false')
+ }
  stopTracks(input?.stream)
  input?.context?.close().catch(()=>{})
  if(input?.video){input.video.pause();input.video.srcObject=null}
@@ -40,6 +44,7 @@ function cameraOff(lost=false){
  blockCamera()
  txt('cameraStatus',lost?'Camera lost':'Stage photo')
  txt('videoInfo',lost?'Signal lost. Reconnect and verify Preview before TAKE.':'Stage photo selected. Verify Preview before TAKE.')
+ if(lost)$('stopVideo').disabled=false
  if(!lost)previewCamera()
  log(lost?'Camera signal lost':'Camera disconnected by operator')
 }

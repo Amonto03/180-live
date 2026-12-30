@@ -55,3 +55,4 @@ Rebuild with `python3 build.py` first. Use the same Chromium executable as for `
 - `python3 check_setup.py` covers the show draft, sign-off, conflict handling and schedule handoff.
 - `python3 check_production.py` covers camera recovery, both output windows, preferences and Hobbs time with Chromium test devices.
 - `python3 check_recording.py` uses Chromium test inputs and ffprobe to verify actual files, persistence and deletion.
+- `python3 check_blackmagic.py` exercises window sharing and exact capture device selection using synthetic Chromium inputs.

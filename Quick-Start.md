@@ -16,6 +16,17 @@ At 6:55 PM the countdown starts, followed by the intro. An imported countdown an
 - **Record** — Press **Record**, then **Stop recording**. Download the clip or choose **Keep in browser** before leaving. Capture targets 720p at 24 fps and ends at five minutes or about 80 MiB. Format depends on your browser. Check the downloaded file before relying on it.
 - **Settings** — Camera framing, scene links and transition choice persist locally. Reselect graphics and muted clips after reloading.
 
+### Preview the Blackmagic Camera app
+
+On a compatible Mac, use the [Blackmagic Camera app](https://apps.apple.com/us/app/blackmagic-camera/id6449580241) on both devices. The Mac version requires an M1 or later and macOS 15 or newer.
+
+1. Connect both to one local network and allow local network access. On the phone enable **Settings → Remote Camera Control**, choose **Remote Camera**, set a password and select **Monitor Only**.
+2. On the Mac set Blackmagic Camera to **Controller**. Add the phone in the camera manager and enter the password there. Open the single-camera view.
+3. In desktop Chrome open **Studio → Blackmagic Camera → Choose window**. Share only the Blackmagic Camera window. Verify motion, crop out controls and press **Use in Preview**. Press **TAKE** only to put that picture in Program.
+4. Keep the window visible and avoid changing its contents. Menus or a disconnected phone warning inside that window may appear in the picture. A stopped capture track or resized source window requires reconnection. To finish, choose **Blackmagic Camera → Disconnect**.
+
+For a wired picture, use the phone app’s **Monitor → HDMI Out → Video Feed → Clean Feed**, a compatible HDMI adapter and a USB video capture device. Choose **HDMI · USB capture** and select that exact input. See [Blackmagic’s specifications](https://www.blackmagicdesign.com/products/blackmagiccamera/techspecs). Both paths capture video only. Studio does not control the phone, receive an RTMP stream or ask for the Blackmagic password.
+
 ## 3. Practice recovery
 
 Practice between shows. This changes open outputs and recordings. With Camera in Program, open **Help** and choose **Camera loss**. Check Studio for the standby graphic. In Help, choose **Restore inputs**. Verify the picture in Preview before selecting **Take camera live**. Reset and Run opening keep a recovered camera off Program until you approve it.

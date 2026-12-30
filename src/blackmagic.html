@@ -1,0 +1,62 @@
+<style>
+#live #blackmagic{display:inline-flex;align-items:center;gap:7px;background:#192f46;color:#b6ddff;border-color:#345775}
+#live #blackmagic:before{content:"";width:8px;height:13px;border:1.6px solid currentColor;border-radius:3px}
+#live #blackmagic[aria-pressed=true]{background:#10372d;border-color:#30a679;color:#70efc5}
+#bm{background:#111923;border:1px solid #36495e;color:#edf5ff;width:min(530px,94vw);border-radius:16px;padding:22px;margin:auto;max-height:94dvh;box-shadow:0 20px 70px #0009}
+#bm::backdrop{background:#030912cd}
+#bm h2{margin:0;font-size:20px}
+#bm p,#bm ol{font-size:14px;color:#b9c9dd;line-height:1.52}
+#bm ol{padding-left:20px}#bm li{padding-left:4px;margin:10px 0}#bm li::marker{font-weight:700;color:#7cbcff}
+#bm b{color:#f6faff}#live #bm button{font-size:13px;padding:9px 12px}
+#bm .choices{display:flex;gap:6px;margin:18px 0}
+#bm .choices button{flex:1}#live #bm button[aria-pressed=true]{border-color:#4999ed;background:#17365a;color:#c5e5ff}
+#bm #bmStatus{font-size:13px;color:#a8d4ff;overflow-wrap:anywhere;margin:13px 0}
+#bm canvas{display:block;width:100%;background:black;aspect-ratio:16/9;border-radius:8px;max-height:37vh;object-fit:contain}
+#live #bm label{font-size:13px;display:grid;grid-template-columns:80px 1fr;margin:6px 0}
+#bm input{width:100%;accent-color:#40a3ff}
+#bm select{max-width:100%;width:100%;text-overflow:ellipsis}
+#live #bmClose{background:transparent;color:#ccd9e9}
+#live #bmStop{color:#ffafb1;border-color:#9d4549}
+#bm .foot{margin-top:15px;padding-top:14px;border-top:1px solid #293747}
+</style>
+<dialog id="bm" aria-labelledby="bmTitle">
+ <div class="lrow apart"><h2 id="bmTitle">Blackmagic Camera</h2><button id="bmClose">Close</button></div>
+ <div id="bmSetup">
+  <div class="choices">
+   <button id="bmWifi" aria-pressed="true">Mac monitor · Wi-Fi</button>
+   <button id="bmWired" aria-pressed="false">HDMI · USB capture</button>
+  </div>
+  <div id="bmMac">
+   <p>Use <a href="https://apps.apple.com/us/app/blackmagic-camera/id6449580241" target="_blank" rel="noreferrer">Blackmagic Camera</a> on both devices. Connect them to the same Wi-Fi. The Mac app requires Apple silicon and macOS 15 or later.</p>
+   <ol>
+    <li><b>On your phone</b>, open Settings → Remote Camera Control. Enable it, choose <b>Remote Camera</b> and set a password. Choose <b>Monitor Only</b>.</li>
+    <li><b>On your Mac</b>, choose <b>Controller</b> in Blackmagic Camera. Add the phone, enter its password there and open the single-camera view. Keep the window visible.</li>
+    <li>Click below and choose <b>Window → Blackmagic Camera</b>. Check the picture and crop out controls. Only the selected window is used.</li>
+   </ol>
+  </div>
+  <div id="bmHdmi" hidden>
+   <ol>
+    <li>In the phone’s Blackmagic Camera app open <b>Settings → Monitor → HDMI Out</b>. Choose <b>Video Feed</b> and enable <b>Clean Feed</b>.</li>
+    <li>Connect a compatible phone HDMI adapter to an HDMI capture device. Plug its USB output into this computer. A computer’s HDMI output cannot receive video.</li>
+    <li>Choose the capture device below. If its name is hidden, allow camera access in site settings and refresh devices.</li>
+   </ol>
+   <select id="bmDevice" aria-label="HDMI capture device"></select>
+   <div class="lrow"><button id="bmRefresh">Refresh devices</button></div>
+  </div>
+ </div>
+ <div id="bmCheck" hidden>
+  <p>Check for a moving picture. Only this 16:9 crop will reach Studio. Keep the source window on the same view and size.</p>
+  <canvas id="bmPreview" width="960" height="540" aria-label="Blackmagic framing preview"></canvas>
+  <label>Crop<input id="bmZoom" type="range" min="1" max="4" step=".01" value="1"></label>
+  <label>Horizontal<input id="bmPan" type="range" min="0" max="1" step=".005" value=".5"></label>
+  <label>Vertical<input id="bmTilt" type="range" min="0" max="1" step=".005" value=".5"></label>
+ </div>
+ <p id="bmStatus" role="status"></p>
+ <div class="lrow apart foot">
+  <span class="dim">Video only · No upload</span>
+  <button id="bmStop" hidden>Disconnect</button>
+  <button id="bmBack" hidden>Back</button>
+  <button id="bmStart" class="lblue">Choose window</button>
+  <button id="bmUse" class="lblue" hidden>Use in Preview</button>
+ </div>
+</dialog>

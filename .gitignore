@@ -9,6 +9,7 @@
 *.webm
 *.log
 *.zip
+!/cloudflare/assets/youtube.zip
 *.bundle
 .venv/
 __pycache__/

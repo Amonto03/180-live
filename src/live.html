@@ -21,6 +21,7 @@
 #devices .source{border-top:1px solid #334157;margin-top:15px}
 #live a{color:#8fcaff}#live #recordings:empty{display:none}#recordings{margin-top:12px}
 #live #recordings>*{margin:8px 0}
+#preSource{position:absolute;bottom:10px;left:12px;border-radius:5px;font-size:12px;font-weight:600;background:#070d17d9;color:#edf5ff;padding:4px 9px}
 #live .mon figcaption{background:#0009;border-radius:6px;padding-right:9px}
 #live #level{width:100%}#live .meter{border-radius:4px;overflow:hidden}
 #live #presets{padding:8px;gap:8px}#presets canvas{max-height:90px;object-fit:contain}
@@ -51,7 +52,7 @@
 <button id="refreshDevices">Refresh devices</button>
 </dialog>
 <div id="banner" role="alert" hidden></div>
-<div class="mon"><figure style="--col:#3fe298"><canvas id="prev" width="960" height="540"></canvas><figcaption><b>PREVIEW</b><span id="preName"></span></figcaption></figure><figure style="--col:#ff525e"><canvas id="prog" width="1280" height="720"></canvas><figcaption><b style="color:#fff">PROGRAM</b><span id="proName"></span></figcaption></figure></div>
+<div class="mon"><figure style="--col:#3fe298"><canvas id="prev" width="960" height="540"></canvas><figcaption><b>PREVIEW</b><span id="preName"></span></figcaption><span id="preSource" hidden></span></figure><figure style="--col:#ff525e"><canvas id="prog" width="1280" height="720"></canvas><figcaption><b style="color:#fff">PROGRAM</b><span id="proName"></span></figcaption></figure></div>
 <div class="lrow action"><button id="cut" class="sel">Cut</button><button id="fade">Fade · 0.5s</button><button id="take">TAKE →</button><button id="recButton" hidden>Take camera live</button></div>
 <div id="scenes"></div><div id="presets"></div>
 <div class="lrow apart divider"><div class="lrow"><b>Audio</b><span class="meter"><i id="level"></i></span><span id="audioStatus" class="dim">No input</span></div><div class="lrow"><span id="recordStatus" role="status" class="dim"></span><a id="recordDownload" hidden>Download</a></div></div>

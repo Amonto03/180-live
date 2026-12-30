@@ -80,3 +80,20 @@ func TestStartupDiagnostics(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressBeforeMedia(t *testing.T) {
+	var reports []string
+	src := phoneSource{Conn: &cameraTest{events: []message.Message{
+		&message.UserControlPingResponse{},
+		&message.DataAMF0{Payload: []any{"private metadata"}},
+	}}, report: func(msg string) { reports = append(reports, msg) }}
+	for range 2 {
+		if _, err := src.Read(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if src.started || len(reports) != 2 || !strings.Contains(reports[0], "Phone replied") ||
+		!strings.Contains(reports[1], "description") || strings.Contains(reports[1], "private") {
+		t.Fatalf("unexpected progress: %v", reports)
+	}
+}

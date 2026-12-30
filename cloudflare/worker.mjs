@@ -19,7 +19,7 @@ export default {
     }
     if (path === '/receiver.zip') {
       headers['Content-Type'] = 'application/zip';
-      headers['Content-Disposition'] = 'attachment; filename="180-Live-Receiver-3.zip"';
+      headers['Content-Disposition'] = 'attachment; filename="180-Live-Receiver-4.zip"';
       return new Response(request.method === 'HEAD' ? null : zip, {status: 200, headers});
     }
     headers['Content-Type'] = 'text/html; charset=utf-8';

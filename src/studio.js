@@ -16,7 +16,8 @@ let playing=null,playbackWarning=null,scheduledAt=null,lockedClock=false
 const isCam=s=>['Worship','Camera','Slides + Cam'].includes(s)
 // Keep physical availability independent of the Help simulator.
 let source='sample'
-const unavailable=()=>failed.has('camera')||source==='waiting'||source==='lost'
+const cameraDrill=()=>failed.has('camera')
+const unavailable=()=>cameraDrill()||source==='waiting'||source==='lost'
 function cameraNotice(){
  if(browserLost&&lastBlackmagic)return 'Blackmagic input lost · reconnect in Blackmagic Camera and verify Preview before TAKE'
  if(browserLost)return 'Camera unavailable · reconnect in Inputs or select the stage photo'
@@ -24,6 +25,7 @@ function cameraNotice(){
  if(source==='waiting')return nativeSelected?'Waiting for a picture from the Mac camera':'Waiting for a picture from the camera'
  if(failed.has('camera'))return 'Camera loss simulated · restore in Help'
  if(!recover)return ''
+ if(source==='sample'&&isCam(preview))return 'Preview uses the stage photo. Choose Blackmagic Camera to connect your phone.'
  return isCam(preview)?'Check the picture in Studio Preview before TAKE':'Camera ready · select Camera in Studio and verify before TAKE'
 }
 function blockCamera(){
@@ -164,11 +166,13 @@ function take(force=false){
 }
 function label(s,n){return s==='Camera'?s+' · '+labels[n]:s}
 function refresh(){
+ $('preSource').hidden=!isCam(preview)||unavailable()
+ txt('preSource',source==='sample'?'Stage photo':inputs.video?.blackmagic?'Blackmagic Camera':nativeSelected?'Mac camera':'Camera input')
  txt('preName',label(preview,pShot));txt('proName',label(program,shot));txt('roomLabel',room==='Standby'?'ONE80 logo':room)
  sceneBtns.forEach((b,i)=>{b.className=program===list[i]?'on':preview===list[i]?'pr':''})
  presetBtns.forEach((b,i)=>b.className=program==='Camera'&&i===shot?'on':preview==='Camera'&&i===pShot?'pr':'')
  $('recButton').hidden=!(recover&&isCam(preview)&&!unavailable())
- txt('recButton',preview==='Camera'?'Take camera live':'Take '+preview)
+ txt('recButton',preview==='Camera'?(source==='sample'?'Take stage photo':'Take camera live'):'Take '+preview)
  for(const key of ['intro','video'])$(key+'File').disabled=clipKey(program)===key
  $('defaultMedia').disabled=!!clipKey(program)
  const warnings=[playbackNotice(),cameraNotice(),failed.has('audio')&&'No soundboard signal',failed.has('internet')&&'Network down · retrying in simulation',window.acknowledged?.()].filter(Boolean)

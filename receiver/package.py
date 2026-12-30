@@ -20,7 +20,7 @@ trust its source. Follow your organization's Mac security policy.
 2. Extract this ZIP. Double-click 180 Live Receiver to start it in Terminal.
    Leave the Terminal window open while using the camera.
 3. In desktop Chrome, open 180 Live, choose Blackmagic Camera and click
-   Connect receiver. Follow Studio's phone setup instructions. Check the
+   Connect to Preview. Follow Studio's phone setup instructions. Check the
    picture in Preview before TAKE.
 4. When finished, stop the camera feed. Press Control-C in Terminal to
    stop the receiver.

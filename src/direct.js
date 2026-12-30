@@ -1,8 +1,9 @@
 // The receiver is loopback-only. Only an explicit Connect starts this request.
 // Cloudflare serves the UI but never handles the key, stream or recordings.
-async function connectDirect(){
+async function connectDirect(toPreview){
  const seq=++revision
- const controller=waiting=new AbortController()
+ const controller=new AbortController()
+ waiting={abort:dispose}
  const {signal}=controller
  const get=path=>fetch('http://127.0.0.1:18180/'+path,{signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -11,6 +12,7 @@ async function connectDirect(){
  video.muted=true
  video.playsInline=true
  function dispose(){
+  if(signal.aborted)return
   controller.abort()
   clearInterval(watchdog)
   video.pause()
@@ -29,7 +31,9 @@ async function connectDirect(){
    if(seq===revision)failed(message)
   }
  }
+ $('bmFrame').hidden=true
  start.disabled=true
+ start.textContent='Connecting…'
  status('Looking for 180 Live Receiver on this computer…')
  let problem='Chrome cannot reach this Mac’s receiver. Check Terminal, then open the site controls beside the address, allow Local network access and reconnect.'
  try{
@@ -52,7 +56,7 @@ async function connectDirect(){
    if(!/^http:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+:18181\/[a-f0-9]{32}$/.test(pair))throw Error()
    const accepted=phase==='accepted'||phase==='streaming'||state==='Phone accepted · Reading stream settings'||state==='Phone streaming'
    $('bmGuide').hidden=true
-   $('bmReceiverVersion').hidden=version==='3'
+   $('bmReceiverVersion').hidden=Number(version)>=4
    $('bmPhone').hidden=accepted
    $('bmProgress').hidden=!accepted
    if(accepted){
@@ -98,11 +102,11 @@ async function connectDirect(){
   const buffer=media.addSourceBuffer(mime)
   buffer.onerror=()=>lost(problem)
   const reader=feed.body.getReader()
-  let last=performance.now(),clock=-1,bytes=false
+  let last=performance.now(),clock=-1,hasFrames=false
   watchdog=setInterval(()=>{
    const now=performance.now()
-   if(video.currentTime!==clock){last=now;clock=video.currentTime}
-   if(now-last>(candidate?6500:15000))lost(bytes?'Playback stalled. Reconnect with an HD H.264 live stream.':'The phone connected but no video keyframe arrived. Restart the phone stream.')
+   if(video.currentTime!==clock&&video.readyState>=2){last=now;clock=video.currentTime}
+   if(now-last>(candidate?6500:15000))lost(hasFrames?'Playback stalled. Reconnect with an HD H.264 live stream.':'No playable video arrived. Leave Studio open and restart streaming to 180 Live on the phone.')
   },500)
   const ready=()=>new Promise(resolve=>buffer.addEventListener('updateend',resolve,{once:true}))
   status('Phone connected · Waiting for a video keyframe…')
@@ -114,10 +118,11 @@ async function connectDirect(){
      buffer.remove(0,video.currentTime-8)
      await ready()
     }
-    if(!bytes){bytes=true;status('Receiving '+codec+' · Starting playback…')}
     buffer.appendBuffer(value)
     await ready()
+    if(signal.aborted)return
     if(buffer.buffered.length){
+     if(!hasFrames){hasFrames=true;if(!candidate)status('Receiving '+codec+' · Starting playback…')}
      const edge=buffer.buffered.end(buffer.buffered.length-1)
      if(video.currentTime<buffer.buffered.start(0))video.currentTime=buffer.buffered.start(0)
      if(edge-video.currentTime>2)video.currentTime=Math.max(0,edge-.65)
@@ -145,6 +150,9 @@ async function connectDirect(){
   status(codec+' · '+video.videoWidth+'×'+video.videoHeight+(silent?' · No AAC audio. Enable audio in Blackmagic Camera and restart streaming.':' · AAC audio · Check the meter after applying.'))
   controls()
   paint()
+  // The operator explicitly chose Preview. Leave any intervening source
+  // change for manual review and never send this feed to Program here.
+  if(toPreview&&canPreview()&&dialog.open)await use()
  }catch{
   if(!signal.aborted)lost(problem)
  }

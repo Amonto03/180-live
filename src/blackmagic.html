@@ -20,6 +20,7 @@
 #bm #bmQR{margin:10px auto;width:min(212px,80vw);height:auto;aspect-ratio:1;background:white;image-rendering:pixelated}
 #bm #bmPhone{text-align:center}
 #bm #bmPhone p{margin:7px 0}
+#bm summary{cursor:pointer;color:#9aceff;font-size:14px}
 #bm #bmConnect{padding:0 2px}
 #bm .foot{margin-top:15px;padding-top:14px;border-top:1px solid #293747}
 </style>
@@ -34,18 +35,21 @@
   </div>
   <div id="bmConnect">
    <div id="bmGuide">
-    <p><b>Phone → Studio · Video + audio</b></p>
+    <p id="bmHow"></p>
+    <details><summary>First-time setup and receiver download</summary>
     <ol>
-     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 3</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 4</a>. Unzip it and open the executable. Leave Terminal running.</li>
      <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
-     <li>Choose <b>Connect receiver</b> for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
+     <li>Connect below for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
     </ol>
     <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
+    </details>
    </div>
-    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 3</a> for improved stream startup. Stop the old copy first.</p>
+    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 4</a> for improved stream startup. Stop the old copy first.</p>
    <div id="bmProgress" hidden>
-    <p><b>Phone connected. No need to scan again.</b></p>
-    <p>In Blackmagic Camera, confirm <b>180 Live</b> under <b>Settings → Live Stream</b>. Start streaming and check the camera view for a running timer and Mbps. Enable <b>Settings → Monitor → Display Stream Status</b> if needed.</p>
+    <p><b>Leave this window open. No need to scan again.</b></p>
+    <p>Check the <b>LIVE</b> panel in Blackmagic Camera. Look for <b>180 Live</b> and a rate above 0 Mb/s.</p>
+    <p>If the rate stays at <b>0.0 Mb/s</b>, stop the stream. Try <b>HD</b> and <b>Rec. 709</b> in Settings → Record, set the camera to <b>30 fps</b> and restart the stream. These settings also affect local recordings.</p>
    </div>
    <div id="bmPhone" hidden>
     <b>Already set up? Start streaming to 180 Live on your phone.</b>
@@ -83,6 +87,7 @@
   <span class="dim" id="bmMode">H.264 + AAC · Local</span>
   <button id="bmStop" hidden>Disconnect</button>
   <button id="bmBack" hidden>Back</button>
+  <button id="bmFrame" hidden>Frame first</button>
   <button id="bmStart" class="lblue">Choose window</button>
   <button id="bmUse" class="lblue" hidden>Use in Preview</button>
  </div>

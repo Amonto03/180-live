@@ -30,6 +30,7 @@ import (
 
 const studio = "https://present.thedominicmontoya.com"
 const local = "127.0.0.1:18180"
+const receiverVersion = "4"
 
 type packet struct {
 	video, key bool
@@ -38,10 +39,12 @@ type packet struct {
 }
 type feed struct {
 	progress string
+	startup  func() string
 	init     []byte
 	mime     string
 	rate     int
-	queue    chan packet
+	viewer   *viewer
+	latest   *group
 }
 type receiver struct {
 	mu                  sync.Mutex
@@ -104,7 +107,12 @@ func (r *receiver) publisher(c net.Conn) {
 		log.Print("Stream key mismatch. Reimport the current preset.")
 		return
 	}
-	f := &feed{progress: "Waiting for video and audio"}
+	// BytesReceived is an atomic transport counter. Only expose counts after
+	// publish, never raw commands, metadata, URLs or device identifiers.
+	baseline, accepted := sc.BytesReceived(), time.Now()
+	f := &feed{progress: "Waiting for video and audio", startup: func() string {
+		return fmt.Sprintf("%ds · %d bytes since publish", int(time.Since(accepted).Seconds()), sc.BytesReceived()-baseline)
+	}}
 	r.mu.Lock()
 	if r.live != nil {
 		r.mu.Unlock()
@@ -120,9 +128,7 @@ func (r *receiver) publisher(c net.Conn) {
 			reason = "Invalid stream data. Choose the 180 Live H.264 streaming preset."
 		}
 		r.mu.Lock()
-		if f.queue != nil {
-			close(f.queue)
-		}
+		f.disconnect()
 		r.live = nil
 		r.problem = reason
 		r.mu.Unlock()
@@ -134,6 +140,11 @@ func (r *receiver) publisher(c net.Conn) {
 		return
 	}
 	log.Print("Phone accepted · Waiting for video and audio")
+	// A reply confirms that the encoder can read our responses even when
+	// it's still preparing media. Publishers are free to ignore the ping.
+	if sc.Write(&message.UserControlPingRequest{ServerTime: uint32(accepted.UnixMilli())}) != nil {
+		return
+	}
 	// Keep the initial handshake short, but allow time for encoder startup.
 	// The fixed limit prevents control traffic keeping an idle slot forever.
 	c.SetDeadline(time.Now().Add(60 * time.Second))
@@ -146,6 +157,7 @@ func (r *receiver) publisher(c net.Conn) {
 	reader := &rtmp.Reader{Conn: src}
 	if err := src.discover(reader); err != nil {
 		reason = src.reason(err)
+		log.Print("Startup · ", f.startup())
 		return
 	}
 	var vt, at *rtmp.Track
@@ -191,21 +203,9 @@ func (r *receiver) publisher(c net.Conn) {
 	f.init = b.Bytes()
 	f.mime = fmt.Sprintf("video/mp4; codecs=\"%s\"", mime)
 	r.mu.Unlock()
-	send := func(p packet) {
-		r.mu.Lock()
-		defer r.mu.Unlock()
-		if f.queue != nil {
-			select {
-			case f.queue <- p:
-			default:
-				close(f.queue)
-				f.queue = nil
-			}
-		}
-	}
 	onVideo := func(pts, dts time.Duration, au [][]byte) {
 		if p, ok := videoPacket(hevc, pts, dts, au); ok {
-			send(p)
+			r.push(p)
 		}
 	}
 	if hevc {
@@ -216,7 +216,7 @@ func (r *receiver) publisher(c net.Conn) {
 	if at != nil {
 		reader.OnDataMPEG4Audio(at, func(pts time.Duration, au []byte) {
 			if rate > 0 {
-				send(packet{false, false, pts, pts, append([]byte(nil), au...)})
+				r.push(packet{false, false, pts, pts, append([]byte(nil), au...)})
 			}
 		})
 	}
@@ -239,7 +239,7 @@ func (r *receiver) publisher(c net.Conn) {
 
 // Each viewer starts on a keyframe with its own zero-based decode clock.
 // Keep the original composition offsets and use the AAC clock for audio.
-func stream(w http.ResponseWriter, req *http.Request, f *feed, q chan packet) {
+func stream(w http.ResponseWriter, req *http.Request, f *feed, sub *viewer) {
 	w.Header().Set("Content-Type", f.mime)
 	if _, err := w.Write(f.init); err != nil {
 		return
@@ -251,73 +251,69 @@ func stream(w http.ResponseWriter, req *http.Request, f *feed, q chan packet) {
 	video, audio := &fmp4.PartTrack{ID: 1}, &fmp4.PartTrack{ID: 2}
 	var seq uint32
 	for {
-		select {
-		case <-req.Context().Done():
+		p, ok := sub.next(req.Context())
+		if !ok {
 			return
-		case p, ok := <-q:
-			if !ok {
-				return
-			}
-			if last == nil {
-				if !p.key {
-					continue
-				}
-				start = p.dts
-			}
-			if p.dts < start {
-				continue
-			}
-			if !p.video {
-				ts := uint64((p.dts - start).Microseconds()) * uint64(f.rate) / 1000000
-				if anext == 0 {
-					anext = ts
-				}
-				if len(audio.Samples) == 0 {
-					audio.BaseTime = anext
-				}
-				if len(audio.Samples) > 150 {
-					return
-				}
-				audio.Samples = append(audio.Samples, &fmp4.Sample{Duration: 1024, Payload: p.data})
-				anext += 1024
-				continue
-			}
-			ts := uint64((p.dts - start).Milliseconds())
-			if last != nil {
-				if ts == vdts {
-					continue
-				}
-				if ts < vdts || ts-vdts > 3000 {
-					return
-				}
-				last.Duration = uint32(ts - vdts)
-				if len(video.Samples) == 0 {
-					video.BaseTime = vdts
-				}
-				video.Samples = append(video.Samples, last)
-			}
-			vdts = ts
-			last = &fmp4.Sample{PTSOffset: int32((p.pts - p.dts).Milliseconds()), IsNonSyncSample: !p.key, Payload: p.data}
-			if ts-video.BaseTime < 200 {
-				continue
-			}
-			seq++
-			part := fmp4.Part{SequenceNumber: seq, Tracks: []*fmp4.PartTrack{video}}
-			if len(audio.Samples) > 0 {
-				part.Tracks = append(part.Tracks, audio)
-			}
-			var buf seekablebuffer.Buffer
-			if part.Marshal(&buf) != nil {
-				return
-			}
-			http.NewResponseController(w).SetWriteDeadline(time.Now().Add(4 * time.Second))
-			if _, err := w.Write(buf.Bytes()); err != nil {
-				return
-			}
-			w.(http.Flusher).Flush()
-			video.Samples = nil
-			audio.Samples = nil
 		}
+		if last == nil {
+			if !p.key {
+				continue
+			}
+			start = p.dts
+		}
+		if p.dts < start {
+			continue
+		}
+		if !p.video {
+			ts := uint64((p.dts - start).Microseconds()) * uint64(f.rate) / 1000000
+			if anext == 0 {
+				anext = ts
+			}
+			if len(audio.Samples) == 0 {
+				audio.BaseTime = anext
+			}
+			if len(audio.Samples) > 150 {
+				return
+			}
+			audio.Samples = append(audio.Samples, &fmp4.Sample{Duration: 1024, Payload: p.data})
+			anext += 1024
+			continue
+		}
+		ts := uint64((p.dts - start).Milliseconds())
+		if last != nil {
+			if ts == vdts {
+				continue
+			}
+			if ts < vdts || ts-vdts > 3000 {
+				return
+			}
+			last.Duration = uint32(ts - vdts)
+			if len(video.Samples) == 0 {
+				video.BaseTime = vdts
+			}
+			video.Samples = append(video.Samples, last)
+		}
+		vdts = ts
+		last = &fmp4.Sample{PTSOffset: int32((p.pts - p.dts).Milliseconds()), IsNonSyncSample: !p.key, Payload: p.data}
+		if ts-video.BaseTime < 200 {
+			continue
+		}
+		seq++
+		part := fmp4.Part{SequenceNumber: seq, Tracks: []*fmp4.PartTrack{video}}
+		if len(audio.Samples) > 0 {
+			part.Tracks = append(part.Tracks, audio)
+		}
+		var buf seekablebuffer.Buffer
+		if part.Marshal(&buf) != nil {
+			return
+		}
+		http.NewResponseController(w).SetWriteDeadline(time.Now().Add(4 * time.Second))
+		if _, err := w.Write(buf.Bytes()); err != nil {
+			return
+		}
+		w.(http.Flusher).Flush()
+		video.Samples = nil
+		audio.Samples = nil
 	}
 }
 func (r *receiver) desktop(w http.ResponseWriter, req *http.Request) {
@@ -356,10 +352,12 @@ func (r *receiver) desktop(w http.ResponseWriter, req *http.Request) {
 			state, phase = r.live.progress, "accepted"
 			if r.live.init != nil {
 				state, phase = "Phone streaming", "streaming"
+			} else if r.live.startup != nil {
+				state += " · " + r.live.startup()
 			}
 		}
 		r.mu.Unlock()
-		json.NewEncoder(w).Encode(map[string]string{"version": "3", "phase": phase, "state": state, "pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
+		json.NewEncoder(w).Encode(map[string]string{"version": receiverVersion, "phase": phase, "state": state, "pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
 	case "/stream":
 		r.mu.Lock()
 		f := r.live
@@ -374,22 +372,20 @@ func (r *receiver) desktop(w http.ResponseWriter, req *http.Request) {
 			}
 			return
 		}
-		if f.queue != nil {
-			r.mu.Unlock()
+		sub := f.subscribe(time.Now())
+		r.mu.Unlock()
+		if sub == nil {
 			http.Error(w, "Already in use", 409)
 			return
 		}
-		q := make(chan packet, 100)
-		f.queue = q
-		r.mu.Unlock()
 		defer func() {
 			r.mu.Lock()
-			if f.queue == q {
-				f.queue = nil
+			if f.viewer == sub {
+				f.viewer = nil
 			}
 			r.mu.Unlock()
 		}()
-		stream(w, req, f, q)
+		stream(w, req, f, sub)
 	default:
 		http.NotFound(w, req)
 	}
@@ -429,13 +425,14 @@ const preset = `<?xml version="1.0" encoding="UTF-8"?>
 <servers><server><name>Studio</name><url>rtmp://%s:1935/live</url></server></servers>
 <profiles default="HD"><profile><name>HD</name>
 <config resolution="1080p" fps="30" codec="H264"><bitrate>5000000</bitrate><audio-bitrate>128000</audio-bitrate></config>
+<config resolution="1080p" fps="24" codec="H264"><bitrate>5000000</bitrate><audio-bitrate>128000</audio-bitrate></config>
 </profile></profiles></service></streaming>`
 const phonePage = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>180 Live • Phone setup</title>
 <style>body{background:#090d13;color:#edf5ff;margin:32px auto;max-width:460px;font:17px/1.5 system-ui;padding:0 20px}a{display:block;background:#0070eb;color:white;padding:14px;border-radius:10px;text-decoration:none;text-align:center;font-weight:bold}code{display:block;background:#182336;padding:10px;border-radius:8px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-size:14px}h1{font-size:26px}small{color:#90caff}</style>
 <small>180 LIVE &nbsp; / &nbsp; DIRECT INPUT</small><h1>Blackmagic Camera</h1>
 <a href="%s/180-Live.xml" download>Download 180-Live.xml</a>
 <p>Save to Files. In Blackmagic Camera, open <b>Settings → Live Stream → Platform → Import Stream Settings</b> and choose the XML file.</p>
-<p>Select <b>180 Live</b>. If the key is empty, copy it below. Enable audio and start streaming in the app.</p>
+<p>Select <b>180 Live</b>. If the key is empty, copy it below. Enable audio and start streaming in the app. The HD preset lists 1080p at 30 and 24 fps. If the live rate stays at 0.0 Mb/s, stop streaming and try HD, Rec. 709 and 30 fps.</p>
 Server<code>rtmp://%s:1935/live</code>Stream key<code>%s</code>
 <p>Keep this key private. Reuse the saved preset each time. If the network blocks local names, <a href="%s/180-IP.xml" download>Download current IP preset</a> and reimport after address changes.</p>`
 
@@ -537,7 +534,7 @@ func main() {
 			(&receiver{}).desktop(w, req)
 		}
 	})
-	fmt.Printf("Open %s in Chrome. Select Blackmagic Camera → Connect receiver.\nKeep this window open. Press Control-C to stop.\n", studio)
+	fmt.Printf("Open %s in Chrome. Select Blackmagic Camera → Connect to Preview.\nKeep this window open. Press Control-C to stop.\n", studio)
 	var in net.Listener
 	var setup *http.Server
 	last := "-"
@@ -566,7 +563,7 @@ func main() {
 				setup = serve(phone, r.phone)
 				go r.accept(in)
 				current.Store(r)
-				log.Print("180 Live Receiver 3 ready on ", ip)
+				log.Print("180 Live Receiver ", receiverVersion, " ready on ", ip)
 			}
 		}
 		time.Sleep(3 * time.Second)

@@ -19,6 +19,7 @@ type phoneSource struct {
 	origin                     time.Duration
 	started, video, audio, aac bool
 	ready, videoOnly, picture  bool
+	metadata, pong             bool
 	report                     func(string)
 	endProbe                   *time.Duration
 	original                   time.Duration
@@ -55,6 +56,10 @@ func (s *phoneSource) progress() string {
 		return "AAC packets received · Waiting for video"
 	case s.video || s.aac:
 		return "Stream settings received · Waiting for media"
+	case s.metadata:
+		return "Stream description received · Waiting for media"
+	case s.pong:
+		return "Phone replied · Waiting for video and audio"
 	default:
 		return "Waiting for video and audio"
 	}
@@ -113,6 +118,10 @@ func (s *phoneSource) Read() (message.Message, error) {
 			}
 			s.audio = true
 			sample = &m.DTS
+		case *message.UserControlPingResponse:
+			s.pong = true
+		case *message.DataAMF0:
+			s.metadata = true
 		case *message.CommandAMF0:
 			if m.Name == "FCUnpublish" || m.Name == "deleteStream" || m.Name == "closeStream" {
 				return nil, io.EOF

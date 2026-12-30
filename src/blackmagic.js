@@ -4,7 +4,7 @@ let lastBlackmagic=false
 ;(()=>{
  const dialog=$('bm'), start=$('bmStart'), select=$('bmDevice')
  const status=message=>txt('bmStatus',message)
- let direct=true, waiting=null, wired=false, staged=null, revision=0, listRevision=0, frame
+ let direct=true, quick=false, waiting=null, wired=false, staged=null, revision=0, listRevision=0, frame
  function discard(){
   revision++
   waiting?.abort()
@@ -22,6 +22,11 @@ let lastBlackmagic=false
   }
   $('bmPreview').getContext('2d').clearRect(0,0,960,540)
  }
+ // Direct Preview can replace an idle sample or lost camera only.
+ function canPreview(){
+  return !inputs.video&&!inputs.audio&&!audioPending&&!recording.active&&!nativeSelected&&
+   (source==='sample'||source==='lost')&&!cameraDrill()&&location.origin==='https://present.thedominicmontoya.com'
+ }
  function controls(){
   const checking=!!staged
   $('bmCheck').hidden=$('bmBack').hidden=$('bmUse').hidden=!checking
@@ -35,7 +40,11 @@ let lastBlackmagic=false
   $('bmHdmi').hidden=!wired
   $('bmWifi').setAttribute('aria-pressed',String(!wired&&!direct))
   $('bmWired').setAttribute('aria-pressed',String(wired))
-  start.textContent=direct?'Connect receiver':wired?'Check capture':'Choose window'
+  quick=direct&&canPreview()
+  $('bmFrame').hidden=!quick||checking||!!waiting
+  $('bmGuide').hidden=!!inputs.video?.direct
+  txt('bmHow',quick?'Leave the receiver running on your Mac. Start streaming to 180 Live on your phone. Connect to Preview shows the picture and connects available phone audio. Choose Frame first to crop. Only TAKE sends the camera to Program.':'Start streaming to 180 Live on your phone. Connect the receiver, check the picture, then choose Use in Preview to replace your input.')
+  start.textContent=direct?(quick?'Connect to Preview':'Connect receiver'):wired?'Check capture':'Choose window'
   start.disabled=nativeSelected||(direct?!!inputs.video?.direct||recording.active||!!waiting:wired?!select.value:!devices?.getDisplayMedia)
  }
  async function listCapture(){
@@ -93,7 +102,7 @@ let lastBlackmagic=false
  /*__DIRECT__*/
  async function acquire(){
   if(start.disabled||staged)return
-  if(direct)return connectDirect()
+  if(direct)return connectDirect(quick&&canPreview())
   const seq=++revision, device=select.value, hdmi=wired
   start.disabled=$('bmRefresh').disabled=true
   status('Waiting for the picture…')
@@ -151,7 +160,7 @@ let lastBlackmagic=false
   if(next.direct&&!next.silent){
    if(recording.active||audioPending){status('Finish recording or connecting audio first.');return}
    try{await next.direct.context.resume()}catch{return failed('Could not start audio. Reconnect the receiver.')}
-   if(staged!==next)return
+   if(staged!==next||!dialog.open||nativeSelected)return
   }
   const video=next.video,w=video.videoWidth,h=video.videoHeight
   // Read the latest slider positions even if Apply lands between animation frames.
@@ -192,6 +201,7 @@ let lastBlackmagic=false
  click('bmWired',()=>setup(true))
  click('bmRefresh',listCapture)
  select.onchange=controls
+ click('bmFrame',()=>{if(!start.disabled&&direct&&!staged)connectDirect(false)})
  click('bmStart',acquire)
  click('bmUse',use)
  click('bmStop',()=>{cameraOff();dialog.close()})

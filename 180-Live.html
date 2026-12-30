@@ -76,15 +76,19 @@
    <div id="bmGuide">
     <p><b>Phone → Studio · Video + audio</b></p>
     <ol>
-     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 2</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 3</a>. Unzip it and open the executable. Leave Terminal running.</li>
      <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
      <li>Choose <b>Connect receiver</b> for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
     </ol>
     <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
    </div>
+    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 3</a> for improved stream startup. Stop the old copy first.</p>
+   <div id="bmProgress" hidden>
+    <p><b>Phone connected. No need to scan again.</b></p>
+    <p>In Blackmagic Camera, confirm <b>180 Live</b> under <b>Settings → Live Stream</b>. Start streaming and check the camera view for a running timer and Mbps. Enable <b>Settings → Monitor → Display Stream Status</b> if needed.</p>
+   </div>
    <div id="bmPhone" hidden>
-    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 2</a> for camera diagnostics. Stop the old copy first.</p>
-    <b>Already streaming? Leave this open.</b>
+    <b>Already set up? Start streaming to 180 Live on your phone.</b>
     <canvas id="bmQR" aria-label="Private phone setup QR code"></canvas>
     <p>For a new phone, scan the code and download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
     <p>Keep this code private. If the phone cannot reach the Mac by name, use the current IP preset on the setup page.</p>
@@ -1895,7 +1899,7 @@ let lastBlackmagic=false
   waiting?.abort()
   waiting=null
   $('bmQR').width=1
-  $('bmPhone').hidden=true
+  $('bmPhone').hidden=$('bmProgress').hidden=$('bmReceiverVersion').hidden=true
   $('bmGuide').hidden=false
   cancelAnimationFrame(frame)
   const old=staged
@@ -2015,22 +2019,29 @@ async function connectDirect(){
   const waitingSince=performance.now()
   async function refreshPair(){
    const response=await get('pair')
+   if(signal.aborted)return
    if(response.status===503){
     lastPair=''
-    $('bmPhone').hidden=true
+    $('bmPhone').hidden=$('bmProgress').hidden=$('bmReceiverVersion').hidden=true
     $('bmQR').width=1
     status('Receiver connected · Waiting for private Wi-Fi or Ethernet…')
     return
    }
    if(!response.ok)throw Error()
-   const {pair,state}=await response.json()
+   const {pair,state,version,phase}=await response.json()
    if(signal.aborted)return
    if(!/^http:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+:18181\/[a-f0-9]{32}$/.test(pair))throw Error()
-   if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
-   $('bmPhone').hidden=false
+   const accepted=phase==='accepted'||phase==='streaming'||state==='Phone accepted · Reading stream settings'||state==='Phone streaming'
    $('bmGuide').hidden=true
-   $('bmReceiverVersion').hidden=!!state
-   if(state==='Phone accepted · Reading stream settings')issue=''
+   $('bmReceiverVersion').hidden=version==='3'
+   $('bmPhone').hidden=accepted
+   $('bmProgress').hidden=!accepted
+   if(accepted){
+    issue=''
+    status('Phone connected · '+state)
+    return
+   }
+   if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
    const prompt=performance.now()-waitingSince>10000?
     'No phone stream yet. Check the 180 Live destination, stream key and Local Network permission for Blackmagic Camera.':
     'Waiting for the phone…'
@@ -2038,21 +2049,22 @@ async function connectDirect(){
   }
   await refreshPair()
   if(signal.aborted)return
-  let feed,polls=0
+  let feed
   while(!signal.aborted){
-   if(++polls%2===0)await refreshPair()
    feed=await get('stream')
-   if(feed.status===503)await refreshPair()
+   if(signal.aborted)return
+   if(feed.status===503)issue=''
    else if(feed.status===415){
     issue=(await feed.text()).trim().slice(0,200)+' Listening for a new stream…'
     if(signal.aborted)return
-    status('Mac connected · '+issue)
    }else if(feed.status!==204)break
-   await delay(1000)
+   await delay(800)
+   if(!signal.aborted)await refreshPair()
   }
   if(signal.aborted)return
   if(feed.status===409)problem='Another tab is using the receiver. Disconnect that tab first.'
   if(!feed.ok)throw Error()
+  $('bmPhone').hidden=$('bmProgress').hidden=true
   const mime=feed.headers.get('Content-Type')
   const silent=!mime?.includes('mp4a')
   const codec=mime?.includes('hvc1')?'HEVC':'H.264'

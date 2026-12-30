@@ -36,15 +36,19 @@
    <div id="bmGuide">
     <p><b>Phone → Studio · Video + audio</b></p>
     <ol>
-     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 2</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 3</a>. Unzip it and open the executable. Leave Terminal running.</li>
      <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
      <li>Choose <b>Connect receiver</b> for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
     </ol>
     <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
    </div>
+    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 3</a> for improved stream startup. Stop the old copy first.</p>
+   <div id="bmProgress" hidden>
+    <p><b>Phone connected. No need to scan again.</b></p>
+    <p>In Blackmagic Camera, confirm <b>180 Live</b> under <b>Settings → Live Stream</b>. Start streaming and check the camera view for a running timer and Mbps. Enable <b>Settings → Monitor → Display Stream Status</b> if needed.</p>
+   </div>
    <div id="bmPhone" hidden>
-    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 2</a> for camera diagnostics. Stop the old copy first.</p>
-    <b>Already streaming? Leave this open.</b>
+    <b>Already set up? Start streaming to 180 Live on your phone.</b>
     <canvas id="bmQR" aria-label="Private phone setup QR code"></canvas>
     <p>For a new phone, scan the code and download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
     <p>Keep this code private. If the phone cannot reach the Mac by name, use the current IP preset on the setup page.</p>

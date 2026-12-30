@@ -22,6 +22,7 @@ import (
 
 	rtmp "github.com/bluenviron/gortmplib"
 	"github.com/bluenviron/gortmplib/pkg/codecs"
+	"github.com/bluenviron/gortmplib/pkg/message"
 	"github.com/bluenviron/mediacommon/v2/pkg/formats/fmp4"
 	"github.com/bluenviron/mediacommon/v2/pkg/formats/fmp4/seekablebuffer"
 	mp4 "github.com/bluenviron/mediacommon/v2/pkg/formats/mp4/codecs"
@@ -36,10 +37,11 @@ type packet struct {
 	data       []byte
 }
 type feed struct {
-	init  []byte
-	mime  string
-	rate  int
-	queue chan packet
+	progress string
+	init     []byte
+	mime     string
+	rate     int
+	queue    chan packet
 }
 type receiver struct {
 	mu                  sync.Mutex
@@ -102,7 +104,7 @@ func (r *receiver) publisher(c net.Conn) {
 		log.Print("Stream key mismatch. Reimport the current preset.")
 		return
 	}
-	f := &feed{}
+	f := &feed{progress: "Waiting for video and audio"}
 	r.mu.Lock()
 	if r.live != nil {
 		r.mu.Unlock()
@@ -126,14 +128,23 @@ func (r *receiver) publisher(c net.Conn) {
 		r.mu.Unlock()
 		log.Print("Phone disconnected · ", reason)
 	}()
-	if sc.AcceptAction() != nil {
+	// createStream returns stream 1. Signal it before Publish.Start for
+	// encoders that wait for StreamBegin before sending codec headers.
+	if sc.Write(&message.UserControlStreamBegin{StreamID: 1}) != nil || sc.AcceptAction() != nil {
 		return
 	}
-	log.Print("Phone accepted · Reading stream settings")
-	c.SetDeadline(time.Now().Add(15 * time.Second))
-	src := &phoneSource{Conn: sc}
+	log.Print("Phone accepted · Waiting for video and audio")
+	// Keep the initial handshake short, but allow time for encoder startup.
+	// The fixed limit prevents control traffic keeping an idle slot forever.
+	c.SetDeadline(time.Now().Add(60 * time.Second))
+	src := &phoneSource{Conn: sc, report: func(progress string) {
+		r.mu.Lock()
+		f.progress = progress
+		r.mu.Unlock()
+		log.Print(progress)
+	}}
 	reader := &rtmp.Reader{Conn: src}
-	if err := reader.Initialize(); err != nil {
+	if err := src.discover(reader); err != nil {
 		reason = src.reason(err)
 		return
 	}
@@ -340,15 +351,15 @@ func (r *receiver) desktop(w http.ResponseWriter, req *http.Request) {
 			r.expires = time.Now().Add(10 * time.Minute)
 		}
 		pair := r.pair
-		state := "Waiting for the phone"
+		state, phase := "Waiting for the phone", "waiting"
 		if r.live != nil {
-			state = "Phone accepted · Reading stream settings"
+			state, phase = r.live.progress, "accepted"
 			if r.live.init != nil {
-				state = "Phone streaming"
+				state, phase = "Phone streaming", "streaming"
 			}
 		}
 		r.mu.Unlock()
-		json.NewEncoder(w).Encode(map[string]string{"state": state, "pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
+		json.NewEncoder(w).Encode(map[string]string{"version": "3", "phase": phase, "state": state, "pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
 	case "/stream":
 		r.mu.Lock()
 		f := r.live
@@ -555,7 +566,7 @@ func main() {
 				setup = serve(phone, r.phone)
 				go r.accept(in)
 				current.Store(r)
-				log.Print("180 Live Receiver 2 ready on ", ip)
+				log.Print("180 Live Receiver 3 ready on ", ip)
 			}
 		}
 		time.Sleep(3 * time.Second)

@@ -60,6 +60,10 @@ def test(browser, receiver, output):
     expect(loc('#bmReceiverVersion')).to_be_hidden()
     silent = publish(destination(), video_only=True)
     try:
+        expect(loc('#bmProgress')).to_be_visible(timeout=6000)
+        expect(loc('#bmQR')).to_be_hidden()
+        expect(loc('#bmStatus')).to_contain_text('Phone connected')
+        print('PASS: accepted phone replaces setup QR with media progress')
         expect(loc('#bmUse')).to_be_visible(timeout=15000)
         expect(loc('#bmStatus')).to_contain_text('No AAC audio')
         click('#bmUse')

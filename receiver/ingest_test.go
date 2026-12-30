@@ -4,7 +4,9 @@ import (
 	"errors"
 	rtmp "github.com/bluenviron/gortmplib"
 	"github.com/bluenviron/gortmplib/pkg/message"
+	"github.com/bluenviron/mediacommon/v2/pkg/codecs/mpeg4audio"
 	"io"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -38,5 +40,43 @@ func TestPhoneClock(t *testing.T) {
 	}
 	if strings.Contains(src.reason(errors.New("audio metadata sensitive")), "sensitive") {
 		t.Fatal("error exposed raw metadata")
+	}
+}
+
+func TestDiscoveryPreservesReplayClock(t *testing.T) {
+	video := &message.Video{PacketType: message.VideoPacketTypeAU, DTS: time.Hour}
+	audio := &message.Audio{Codec: message.CodecMPEG4Audio, AACType: message.AudioAACTypeAU, DTS: time.Hour + 21*time.Millisecond}
+	config := &message.Audio{Codec: message.CodecMPEG4Audio, AACType: message.AudioAACTypeConfig, AACConfig: &mpeg4audio.AudioSpecificConfig{SampleRate: 48000, ChannelCount: 2}}
+	src := phoneSource{Conn: &cameraTest{events: []message.Message{config, video, audio}}, video: true}
+	reader := &rtmp.Reader{Conn: &src}
+	if err := src.discover(reader); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := reader.Conn.Read(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	replay, err := reader.Conn.Read()
+	if err != nil || replay.(*message.Audio).DTS != 21*time.Millisecond || video.DTS != 0 {
+		t.Fatalf("discovery changed A/V sync: video %v, audio %v, err %v", video.DTS, audio.DTS, err)
+	}
+}
+
+func TestStartupDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		src  phoneSource
+		want string
+	}{
+		{phoneSource{}, "No video or AAC packets"},
+		{phoneSource{video: true}, "settings arrived without media"},
+		{phoneSource{audio: true}, "audio arrived without video"},
+		{phoneSource{picture: true}, "Video packets arrived"},
+	} {
+		for _, err := range []error{io.EOF, os.ErrDeadlineExceeded} {
+			if got := tc.src.reason(err); !strings.Contains(got, tc.want) {
+				t.Errorf("expected %q in %q", tc.want, got)
+			}
+		}
 	}
 }

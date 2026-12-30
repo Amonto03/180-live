@@ -24,7 +24,9 @@ At 6:55 PM the countdown starts, followed by the intro. An imported countdown an
 4. Check the moving picture, select **Use in Preview** and check the audio meter. This replaces the current picture and audio inputs. Choose **TAKE → Record 10s sample**. Under Program recordings, choose **Review** or download the clip. Reviews start muted. Check headphone and speaker routing before unmuting a finished clip.
 5. Stop the stream on the phone and press Control-C in the receiver Terminal when finished.
 
-**Updating the receiver** — Stop streaming and press Control-C in the previous receiver. Download and unzip the latest package. Start the new copy and look for “180 Live Receiver 2 ready” in Terminal. Refresh Studio, choose **Connect receiver**, then restart streaming with the existing preset.
+**Updating the receiver** — Stop streaming and press Control-C in the previous receiver. Download and unzip the latest package. Start the new copy and look for “180 Live Receiver 3 ready” in Terminal. Refresh Studio, choose **Connect receiver**, then restart streaming with the existing preset.
+
+**Phone connected** — The QR code disappears when the receiver accepts the phone. Leave Studio open. In Blackmagic Camera, enable **Settings → Monitor → Display Stream Status**. Check the camera view for 180 Live, a running timer and a data rate in Mbps. The receiver waits up to 60 seconds for startup. Selecting a preset alone does not confirm that video is arriving.
 
 **If the phone disconnects** — Check the message after “Phone disconnected” in Terminal. A phone that reached this stage already passed the stream key check. The receiver accepts H.264 or HEVC video, subject to browser decoder support. For the widest compatibility use the 180 Live H.264 HD streaming preset and AAC audio. Open Gate is a recording resolution option. Check **Record → Codec** separately to identify RAW. If Studio reports video only, enable audio and microphone access on the phone and restart the stream before making a sample. Check the audio meter before TAKE.
 

@@ -10,7 +10,7 @@ let lastBlackmagic=false
   waiting?.abort()
   waiting=null
   $('bmQR').width=1
-  $('bmPhone').hidden=true
+  $('bmPhone').hidden=$('bmProgress').hidden=$('bmReceiverVersion').hidden=true
   $('bmGuide').hidden=false
   cancelAnimationFrame(frame)
   const old=staged

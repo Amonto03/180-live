@@ -18,7 +18,10 @@ type phoneSource struct {
 	rtmp.Conn
 	origin                     time.Duration
 	started, video, audio, aac bool
-	ready, videoOnly           bool
+	ready, videoOnly, picture  bool
+	report                     func(string)
+	endProbe                   *time.Duration
+	original                   time.Duration
 }
 
 func (s *phoneSource) sample(ts time.Duration) time.Duration {
@@ -28,12 +31,43 @@ func (s *phoneSource) sample(ts time.Duration) time.Duration {
 	}
 	return ts - s.origin
 }
+
+// gortmplib v1.0.7 probes two seconds of media and replays the same
+// message pointers. A phone has at most one picture and one AAC track.
+// Once both have actual samples, end just the probe clock and restore
+// the last sample before replay. Video alone keeps the full AAC grace period.
+func (s *phoneSource) discover(reader *rtmp.Reader) error {
+	err := reader.Initialize()
+	if s.endProbe != nil {
+		*s.endProbe = s.original
+		s.endProbe = nil
+	}
+	return err
+}
+
+func (s *phoneSource) progress() string {
+	switch {
+	case s.picture && s.audio:
+		return "Video and AAC packets received"
+	case s.picture:
+		return "Video packets received · Checking for AAC"
+	case s.audio:
+		return "AAC packets received · Waiting for video"
+	case s.video || s.aac:
+		return "Stream settings received · Waiting for media"
+	default:
+		return "Waiting for video and audio"
+	}
+}
+
 func (s *phoneSource) Read() (message.Message, error) {
 	for {
 		msg, err := s.Conn.Read()
 		if err != nil {
 			return nil, err
 		}
+		var sample *time.Duration
+		before := s.progress()
 		switch m := msg.(type) {
 		case *message.Video:
 			if m.FrameType == message.VideoFrameTypeCommand {
@@ -42,15 +76,18 @@ func (s *phoneSource) Read() (message.Message, error) {
 			if m.PacketType == message.VideoPacketTypeConfig {
 				s.video = m.AVCConfig != nil || m.HEVCConfig != nil
 				m.DTS = 0
-			} else {
-				m.DTS = s.sample(m.DTS)
+			} else if m.PacketType == message.VideoPacketTypeAU {
+				s.picture = true
+				sample = &m.DTS
 			}
 		case *message.VideoExSequenceStart:
 			s.video = m.AVCConfig != nil || m.HEVCConfig != nil
 		case *message.VideoExFramesX:
-			m.DTS = s.sample(m.DTS)
+			s.picture = true
+			sample = &m.DTS
 		case *message.VideoExCodedFrames:
-			m.DTS = s.sample(m.DTS)
+			s.picture = true
+			sample = &m.DTS
 		case *message.Audio:
 			if s.videoOnly || m.Codec != message.CodecMPEG4Audio {
 				continue
@@ -63,7 +100,7 @@ func (s *phoneSource) Read() (message.Message, error) {
 					continue
 				}
 				s.audio = true
-				m.DTS = s.sample(m.DTS)
+				sample = &m.DTS
 			}
 		case *message.AudioExSequenceStart:
 			if s.videoOnly || m.AACConfig == nil {
@@ -75,11 +112,21 @@ func (s *phoneSource) Read() (message.Message, error) {
 				continue
 			}
 			s.audio = true
-			m.DTS = s.sample(m.DTS)
+			sample = &m.DTS
 		case *message.CommandAMF0:
 			if m.Name == "FCUnpublish" || m.Name == "deleteStream" || m.Name == "closeStream" {
 				return nil, io.EOF
 			}
+		}
+		if sample != nil {
+			*sample = s.sample(*sample)
+			if !s.ready && s.video && s.picture && s.audio && s.endProbe == nil {
+				s.endProbe, s.original = sample, *sample
+				*sample = 2 * time.Second
+			}
+		}
+		if !s.ready && s.report != nil && before != s.progress() {
+			s.report(s.progress())
 		}
 		return msg, nil
 	}
@@ -89,14 +136,22 @@ func (s *phoneSource) Read() (message.Message, error) {
 // user-controlled metadata, device identifiers and stream credentials.
 func (s *phoneSource) reason(err error) string {
 	var netErr net.Error
-	if errors.As(err, &netErr) && netErr.Timeout() {
-		return "Phone timed out. Check Wi-Fi and restart streaming."
-	}
-	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-		if s.ready {
+	timeout := errors.As(err, &netErr) && netErr.Timeout()
+	if timeout || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
+		switch {
+		case s.ready && timeout:
+			return "Stream stalled. Check Wi-Fi and restart streaming."
+		case s.ready:
 			return "Phone stopped sending. Start streaming again."
+		case s.picture:
+			return "Video packets arrived but setup stalled. Restart with H.264 HD at 30 fps."
+		case s.audio:
+			return "AAC audio arrived without video. Check the H.264 HD streaming preset."
+		case s.video || s.aac:
+			return "Stream settings arrived without media. Check the stream timer and Mbps in Blackmagic Camera."
+		default:
+			return "No video or AAC packets arrived. Start streaming to 180 Live in Blackmagic Camera and check the timer and Mbps."
 		}
-		return "Phone stopped before setup finished. Check the selected destination and restart the live stream."
 	}
 	msg := strings.ToLower(err.Error())
 	switch {

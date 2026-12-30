@@ -38,22 +38,29 @@ async function connectDirect(){
   const waitingSince=performance.now()
   async function refreshPair(){
    const response=await get('pair')
+   if(signal.aborted)return
    if(response.status===503){
     lastPair=''
-    $('bmPhone').hidden=true
+    $('bmPhone').hidden=$('bmProgress').hidden=$('bmReceiverVersion').hidden=true
     $('bmQR').width=1
     status('Receiver connected · Waiting for private Wi-Fi or Ethernet…')
     return
    }
    if(!response.ok)throw Error()
-   const {pair,state}=await response.json()
+   const {pair,state,version,phase}=await response.json()
    if(signal.aborted)return
    if(!/^http:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+:18181\/[a-f0-9]{32}$/.test(pair))throw Error()
-   if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
-   $('bmPhone').hidden=false
+   const accepted=phase==='accepted'||phase==='streaming'||state==='Phone accepted · Reading stream settings'||state==='Phone streaming'
    $('bmGuide').hidden=true
-   $('bmReceiverVersion').hidden=!!state
-   if(state==='Phone accepted · Reading stream settings')issue=''
+   $('bmReceiverVersion').hidden=version==='3'
+   $('bmPhone').hidden=accepted
+   $('bmProgress').hidden=!accepted
+   if(accepted){
+    issue=''
+    status('Phone connected · '+state)
+    return
+   }
+   if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
    const prompt=performance.now()-waitingSince>10000?
     'No phone stream yet. Check the 180 Live destination, stream key and Local Network permission for Blackmagic Camera.':
     'Waiting for the phone…'
@@ -61,21 +68,22 @@ async function connectDirect(){
   }
   await refreshPair()
   if(signal.aborted)return
-  let feed,polls=0
+  let feed
   while(!signal.aborted){
-   if(++polls%2===0)await refreshPair()
    feed=await get('stream')
-   if(feed.status===503)await refreshPair()
+   if(signal.aborted)return
+   if(feed.status===503)issue=''
    else if(feed.status===415){
     issue=(await feed.text()).trim().slice(0,200)+' Listening for a new stream…'
     if(signal.aborted)return
-    status('Mac connected · '+issue)
    }else if(feed.status!==204)break
-   await delay(1000)
+   await delay(800)
+   if(!signal.aborted)await refreshPair()
   }
   if(signal.aborted)return
   if(feed.status===409)problem='Another tab is using the receiver. Disconnect that tab first.'
   if(!feed.ok)throw Error()
+  $('bmPhone').hidden=$('bmProgress').hidden=true
   const mime=feed.headers.get('Content-Type')
   const silent=!mime?.includes('mp4a')
   const codec=mime?.includes('hvc1')?'HEVC':'H.264'

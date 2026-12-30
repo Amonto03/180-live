@@ -14,6 +14,7 @@ The portable browser build runs the Studio, 180 Present, Setup, Help and Setting
 
 - A Mac source change or disconnect now blocks camera scenes until a picture decodes or the operator explicitly selects the sample. Verify Preview and press TAKE. Reset, re-arming and Help’s simulated Restore inputs cannot approve a recovered picture. A healthy, approved source still follows the normal opening.
 - Present displays camera warnings and cue results. A disabled Present → Live link lets the room advance without changing the prepared slide or Program.
+- Present keeps edits and confirmed removals tied to the original rundown item when an automatic Live cue changes the selection. Both cases passed the Chromium check.
 - Rebuilt with `python3 build.py`. Linux Chromium passed `CHROME=/usr/bin/chromium python3 check.py 180-Live.html --in-memory` including generated JPEG frames, delayed callbacks, loss during Worship and the intro, room continuity, reset, re-arming and sample selection. No HTTP or HTTPS requests or uncaught page errors were observed. All five views had zero horizontal overflow at 390 px.
 - Managed Chromium blocked direct file navigation. File launch and persistent storage still need checking. The simulated bridge exercises JavaScript only. The changed Swift launcher is uncompiled here. Follow the [off-air Mac checklist](../Mac/TESTING.md) before using a physical camera.
 

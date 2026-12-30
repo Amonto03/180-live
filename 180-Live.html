@@ -316,7 +316,7 @@ https://www.thedoorhobbs.com</textarea>
  const key='180.present.rundown.v1';
  let cues=[['Announcements','Announcements'],['Countdown + Intro','Countdown'],['Band','Camera'],['Testimony','Camera'],['Video','Video'],['Offering','Offering'],['Altar Call','Worship'],['Closing','Standby']].map(([name,s])=>({name,s,slides:s==='Worship'?['We lift our voices\nin this place','Together here\nwith open hands','Lead us onward\ninto morning','Our hearts awake\nin quiet wonder','With every breath\nwe give thanks','In every season\nwe will sing']:[]}));
  try{const stored=JSON.parse(localStorage.getItem(key));if(Array.isArray(stored)&&stored.length&&stored.every(a=>a&&Object.hasOwn(options,a.s)&&typeof a.name==='string'&&Array.isArray(a.slides)&&a.slides.every(t=>typeof t==='string')&&(!slidesFor(a.s)||a.slides.length)))cues=stored}catch{}
- let index=Math.max(0,cues.findIndex(a=>a.s==='Worship')),current=-1,mode;
+ let index=Math.max(0,cues.findIndex(a=>a.s==='Worship')),current=-1,editIndex;
  const item=()=>cues[index];
  const msg=s=>q('msg').textContent=s;
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(cues))}catch{msg('Changes are available in this session only.')}};
@@ -358,16 +358,18 @@ https://www.thedoorhobbs.com</textarea>
  const typeChange=()=>{q('text-label').hidden=!slidesFor(q('type').value)};
  q('type').onchange=typeChange;
  for(const m of ['add','edit','slides'])q(m).onclick=()=>{
-   mode=m;q('action').textContent={add:'Add a cue',edit:'Edit cue',slides:'Edit slides'}[m];
+   // A linked Live cue may change the rundown selection while this dialog is open.
+   editIndex=m==='add'?cues.length:index;
+   q('action').textContent={add:'Add a cue',edit:'Edit cue',slides:'Edit slides'}[m];
    q('name-label').hidden=q('type-label').hidden=m==='slides';q('name').value=m==='add'?'':item().name;q('type').value=m==='add'?'Slides':item().s;
    q('text').value=m==='add'?'':item().slides.join('\n\n');q('error').textContent='';q('remove').hidden=m!=='edit'||cues.length===1;q('remove').textContent='Remove cue';typeChange();q('modal').showModal();
  };
- q('remove').onclick=()=>{if(q('remove').textContent!=='Confirm removal'){q('remove').textContent='Confirm removal';return}cues.splice(index,1);q('modal').close();choose(Math.min(index,cues.length-1));save()};
+ q('remove').onclick=()=>{if(q('remove').textContent!=='Confirm removal'){q('remove').textContent='Confirm removal';return}cues.splice(editIndex,1);q('modal').close();choose(Math.min(editIndex,cues.length-1));save()};
  q('cancel').onclick=()=>q('modal').close();
  q('form').onsubmit=e=>{
   e.preventDefault();const name=q('name').value.trim(),s=q('type').value,slides=q('text').value.trim().split(/\n[ \t]*\n+/).map(a=>a.trim()).filter(Boolean);
   if(!name||slidesFor(s)&&(!slides.length||slides.some(l=>l.split('\n').length>2))){q('error').textContent='Give the cue a name and add slides of one or two lines each.';return}
-  if(mode==='add')index=cues.length;cues[index]={name,s,slides};q('modal').close();choose(index,'Saved. Cue the item when ready.');save();
+  cues[editIndex]={name,s,slides};q('modal').close();choose(editIndex,'Saved. Cue the item when ready.');save();
  };
  window.presentCue=s=>{if(item().s===s)return;const i=cues.findIndex(a=>a.s===s);if(i>=0)choose(i,'Selected from 180 Live.')};
  function draw(){

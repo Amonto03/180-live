@@ -50,4 +50,4 @@ Rebuild with `python3 build.py` first. Use the same Chromium executable as for `
 
 - `python3 check_present.py` runs the built page on a Playwright-intercepted origin and a temporary browser profile. It closes and reopens Chromium to check local saves without a server.
 - `python3 check_live.py` requires FFmpeg with libvpx to generate a temporary silent video. It tests failure handling and intro completion in memory.
-- `node --test cloudflare/check.mjs` checks the Worker offline with Node 22 or newer. Follow the [private deployment guide](cloudflare/README.md) for the branch workflow.
+- `node --test cloudflare/check.mjs` checks the Worker offline with Node 22 or newer. Follow the [rehearsal deployment guide](cloudflare/README.md) for the branch workflow.

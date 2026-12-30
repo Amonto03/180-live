@@ -3,19 +3,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const page = await readFile(new URL('../180-Live.html', import.meta.url));
+const page = await readFile(new URL('./rehearsal.html', import.meta.url));
 const source = await readFile(new URL('./worker.mjs', import.meta.url), 'utf8');
 // Supply the one text import normally resolved by Wrangler. Use a callback so
 // dollar signs in the actual app cannot be interpreted as replacement tokens.
-const textImport = "import page from '../180-Live.html';";
+const textImport = "import page from './rehearsal.html';";
 assert.ok(source.includes(textImport), 'Expected the rehearsal HTML text import');
 const code = source.replace(textImport, () => 'const page = ' + JSON.stringify(page.toString()) + ';');
 const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
-const signedIn = { access: {} };
-async function request(ctx, method = 'GET', path = '/', headers = {}) {
-  const req = new Request('https://rehearsal.example' + path, { method, headers });
-  const res = await worker.fetch(req, {}, ctx);
+async function request(method = 'GET', path = '/') {
+  const req = new Request('https://rehearsal.example' + path, { method });
+  const res = await worker.fetch(req);
   assert.equal(res.headers.get('Cache-Control'), 'private, no-store');
   assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
   assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
@@ -25,23 +24,15 @@ async function request(ctx, method = 'GET', path = '/', headers = {}) {
   return res;
 }
 
-test('Access is required even for requests with client-supplied identity claims', async () => {
-  const claims = {
-    'Cf-Access-Authenticated-User-Email': 'tester@example.org',
-    'Cf-Access-Jwt-Assertion': 'fake',
-    Authorization: 'Bearer fake',
-    Cookie: 'CF_Authorization=fake',
-  };
-  for (const args of [[{}], [{}, 'GET', '/', claims], [{}, 'POST'], [{}, 'GET', '/180-Live.html']]) {
-    const res = await request(...args);
-    assert.equal(res.status, 403);
-    assert.equal(await res.text(), 'Cloudflare Access required');
-  }
+test('public sample has no team names or private contact information', () => {
+  const html = page.toString().replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/g, '');
+  assert.doesNotMatch(html, /Anthony|Dominic|Pastor|[\w.]+@[\w.]+\.\w+/i);
+  assert.match(html, /Admin A/);
 });
 
-test('authorized GET serves the exact built page and HEAD omits the body', async () => {
+test('anonymous GET serves the exact built page and HEAD omits the body', async () => {
   for (const method of ['GET', 'HEAD']) {
-    const res = await request(signedIn, method);
+    const res = await request(method);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('Content-Type'), 'text/html; charset=utf-8');
     if (method === 'HEAD') assert.equal(res.body, null);
@@ -49,9 +40,9 @@ test('authorized GET serves the exact built page and HEAD omits the body', async
   }
 });
 
-test('authenticated visitors cannot retrieve repository files or alternate entry points', async () => {
+test('visitors cannot retrieve repository files or alternate entry points', async () => {
   for (const path of ['/180-Live.html', '/index.html', '/docs/STATUS.md', '/src/studio.js']) {
-    const res = await request(signedIn, 'GET', path);
+    const res = await request('GET', path);
     assert.equal(res.status, 404);
     assert.equal(await res.text(), '');
   }
@@ -59,7 +50,7 @@ test('authenticated visitors cannot retrieve repository files or alternate entry
 
 test('only GET and HEAD are allowed at the root', async () => {
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
-    const res = await request(signedIn, method);
+    const res = await request(method);
     assert.equal(res.status, 405);
     assert.equal(res.headers.get('Allow'), 'GET, HEAD');
     assert.equal(await res.text(), '');

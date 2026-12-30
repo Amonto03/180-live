@@ -10,3 +10,7 @@ This repository is the Codex handoff for the ONE80 church concert room. Read REA
 - Update docs/STATUS.md when a milestone changes. Make small, reviewable commits. Keep full conversation exports and credentials outside the project.
 
 For the full architecture and rehearsal rules read [CLAUDE.md](CLAUDE.md). Start the project in an installed Codex CLI with `bash Open-Codex.command`.
+
+## Rehearsal website updates
+
+The owner requested that tested app edits on the dedicated `rehearsal` branch go live at `present.thedominicmontoya.com`. For these edits, rebuild, test, commit and run `python3 publish.py` to push the private branch, deploy the public sample and verify it. See [the deployment guide](cloudflare/README.md). Respect any request to keep changes local. Never publish repository files, credentials, personal data or production outputs. This site is separate from the booth and all broadcast actions.

@@ -28,9 +28,9 @@ A private rehearsal tool for the ONE80 media team. One volunteer can practice sw
 
 The [production plan](docs/180-Live-Plan.md) and [illustrated proposal](docs/180-Church-Production-Plan.pdf) describe longer-term goals. The demo cannot verify a real audio route, image quality, internet connection or broadcast readiness.
 
-## Private remote rehearsal
+## Web rehearsal
 
-See the [Cloudflare setup guide](cloudflare/README.md) for the protected test site. Cloudflare serves the rehearsal app. Slide edits stay on each device. Use a backup to move a rundown between the offline app and the test site.
+Open the [public sample rehearsal](https://present.thedominicmontoya.com/). No site login is required. See the [deployment guide](cloudflare/README.md). Cloudflare serves the rehearsal app. Slide edits stay on each device. Use a backup to move a rundown between the offline app and the test site.
 
 ## Privacy and development
 

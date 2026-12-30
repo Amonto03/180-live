@@ -77,8 +77,10 @@ with sync_playwright() as pw:
         expect(loc('#recButton')).to_be_hidden()
         print('PASS: camera loss, restore to preview only and operator TAKE',status(),flush=True)
         go('help')
-        click('[data-hp=notify]');page.select_option('#hp-name',label='Dominic');click('[data-hp=ack]')
-        assert 'Dominic' in (txt('hp-status')+txt('hp-trace')+txt('hp-title'))
+        responder=loc('#hp-name option').nth(1).text_content()
+        assert responder in ['Dominic','Admin B']
+        click('[data-hp=notify]');page.select_option('#hp-name',label=responder);click('[data-hp=ack]')
+        assert responder in (txt('hp-status')+txt('hp-trace')+txt('hp-title'))
         print('PASS: simulated help acknowledgment',flush=True)
         go('setup')
         page.fill('#suPin','0000');click('#suForm [type=submit]')

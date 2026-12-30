@@ -24,7 +24,7 @@ The portable browser build runs the Studio, 180 Present, Setup, Help and Setting
 - The new Chromium checks passed with real profile restarts, quota failure and retry, stale-tab conflicts, damaged saves, legacy data, backup download and restore, rollback after deletion, narrow screens and unchanged camera approval. Use one editing tab at a time. A comparison before saving detects stale browser data but cannot guarantee serialization of simultaneous edits.
 - Live refuses a pending or invalid local intro. A scheduled opening stays on announcements until a manual TAKE. A blocked start, decoder error or five seconds without playback progress puts affected outputs on Standby. The operator can check the clip and take it again. Active clips cannot be replaced. Chromium passed the silent WebM checks including normal-speed completion and delayed callbacks.
 - Mac WebKit, physical file selection, playback and the text transfer fallback remain untested. The Mac picker is limited to images and movies and the launcher blocks browser download navigation.
-- [Cloudflare configuration](../cloudflare/README.md) targets a private, off-air test site. The Worker was tested locally with signed-out requests and a simulated Access identity. Deployment and sign-in on the hosted domain require separate verification.
+- [Cloudflare deployment](../cloudflare/README.md) serves the public sample at `https://present.thedominicmontoya.com/` without login. Confirmed an anonymous HTTP 200 and an exact match to the generated public bundle. The off-air browser tests also passed on this version. The private repository’s `rehearsal` branch uses `publish.py` for combined push and deployment. Cloudflare’s independent GitHub integration is disconnected.
 
 ## Next work on the church Mac
 

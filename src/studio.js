@@ -106,7 +106,13 @@ function reset(){
 function arm(opts){reset();go('live');record=opts.record;txt('eventName',opts.title);phase='armed';time=-60;log('Opening armed · '+opts.name);last=performance.now();tick()}
 function startIntro(){pick('Countdown');take(true)}
 function onEnd(){
- phase='manual';if(failed.has('camera')){program='Standby';room='Standby';log('Camera unavailable · Standby');refresh()}
+ phase='manual'
+ // A signal returning during the intro must still wait for an operator TAKE.
+ if(failed.has('camera')||recover){
+  program='Standby';room='Standby';fadeStart=-10000
+  pShot=0;pick('Camera')
+  log(recover?'Camera ready · waiting for approval':'Camera unavailable · Standby')
+ }
  else{pShot=0;pick('Camera');take(true)}
 }
 function tick(){

@@ -6,7 +6,7 @@ The portable browser build runs the Studio, 180 Present, Setup, Help and Setting
 
 - The sample stage is an illustrative still. Frame presets are crops. Use the optional Swift launcher on macOS to try real camera preview after local build. No encoder, 4K validation or soundboard feed is present.
 - The opening uses a simulated clock and a 30-second sample introduction. An imported clip plays muted at normal media speed. One local session can load images and video. Slide edits may persist in browser storage. Logs download in the browser only.
-- The browser smoke test ran on Linux Chromium, including simulated fault recovery, PIN setup, sign-off, linked lyrics, announcements, Hold and camera return. No Mac compilation, physical console, iPhone, YouTube or network failover test has been performed.
+- The browser smoke test ran on Linux Chromium, including simulated fault recovery, PIN setup, sign-off, linked lyrics, announcements, Hold and camera return. The countdown test also verifies that a recovered camera waits in Preview for the operator to press TAKE. No Mac compilation, physical console, iPhone, YouTube or network failover test has been performed.
 - The schedule, recording indicator, internet, audio and phone alerts are simulated. There is no online service. The demo's visible PINs are not security.
 - The timeline estimates from early planning were provisional. No Saturday broadcast readiness has been established.
 
@@ -17,6 +17,10 @@ The portable browser build runs the Studio, 180 Present, Setup, Help and Setting
 3. Prototype program composition and local recording in an isolated development target. Test with camera and audio together before researching or enabling any real stream. Keep the existing rehearsal tool usable.
 4. Verify the two operator monitors, independent room routing, slide changes and countdown timing with the actual band file. Confirm volunteer access after training. The proposal to restrict individual accounts to rehearsal is still open.
 5. Keep private-event testing, internet and disk faults, endurance checks and operator rehearsals ahead of public use. No backup computer or battery backup was reported.
+
+## Opening this project in Codex
+
+Open the root of the checkout in Codex. On a Mac with the Codex CLI installed, run `bash Open-Codex.command` from that folder. The project instructions are in AGENTS.md and CLAUDE.md.
 
 ## Sharing
 

@@ -1,0 +1,2 @@
+# Codex should use the project handoff if a folder lacks AGENTS.md.
+project_doc_fallback_filenames = ["CLAUDE.md"]

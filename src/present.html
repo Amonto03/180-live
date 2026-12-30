@@ -1,0 +1,158 @@
+<section id="present" class="page" aria-label="180 Present">
+<style>
+#present{--pl:#2b3747;--psoft:#a5b6ca;--pa:#0786ff;color:#f5f8ff;min-width:0;line-height:1.4}
+#present *{box-sizing:border-box}
+#present :is(button,select,textarea,input){font:inherit;color:inherit;letter-spacing:normal}
+#present :is(button,select){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:9px 13px;border-radius:9px;border:1px solid #364251;background:#1c2430;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+#present button:hover:not(:disabled){background:#29394e;border-color:#5b7c9e}
+#present :is(button,select,input,textarea):focus-visible{outline:3px solid #86c8ff;outline-offset:2px}
+#present button:disabled{opacity:.4;cursor:default}
+#present button.pblue{background:#0674dd;border-color:#2299ff;color:white}
+#present button.pblue:hover:not(:disabled){background:#0888f9}
+#present .pshell{display:grid;grid-template-columns:minmax(183px,.78fr) minmax(318px,1.92fr) minmax(247px,1.24fr);gap:clamp(12px,1.5vw,22px);padding:16px 0;max-width:1720px;margin:auto}
+#present .pcol{min-width:0;display:flex;flex-direction:column;gap:13px}
+#present .pgroup{background:#111822;border:1px solid var(--pl);border-radius:14px;padding:14px}
+#present .prow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#present .pbetween{justify-content:space-between}
+#present .pheading{font-size:clamp(18px,1.55vw,23px);font-weight:700;letter-spacing:-.03em}
+#present .pkicker{font-size:11px;font-weight:700;letter-spacing:.095em;color:var(--psoft);text-transform:uppercase}
+#present .psmall{font-size:13px;color:var(--psoft);line-height:1.5}
+#present .plist{display:flex;flex-direction:column;gap:6px}
+#present .pitem{border:1px solid transparent;background:transparent;justify-content:flex-start;text-align:left;padding:11px 7px;gap:10px;width:100%;min-width:0}
+#present .pitem span:first-child{font-size:11px;font-variant-numeric:tabular-nums;color:#92a8c2}
+#present .pitem span:last-child{overflow-wrap:anywhere}
+#present .pitem[aria-pressed=true]{background:#0d3860;color:white;border-color:#228ef1}
+#present .pitem[aria-pressed=true] span{color:white}
+#present .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#present .ptile{display:flex;aspect-ratio:16/9;min-height:92px;border:2px solid #384860;border-radius:10px;position:relative;overflow:hidden;isolation:isolate;padding:23px 8px 16px;background:radial-gradient(ellipse at 44% 80%,#d69664,transparent 41%),linear-gradient(#061630,#365f85 51%,#5d839d 65%,#182843);font-size:clamp(13px,1.36vw,22px);text-align:center;line-height:1.2;letter-spacing:-.02em;color:white;text-shadow:0 1px 6px #08111f;white-space:pre-line;overflow-wrap:anywhere}
+#present .ptile::before,#present .ptile::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(155deg,#274665,#091629);clip-path:polygon(0 58%,12% 48%,26% 60%,38% 55%,54% 66%,68% 52%,73% 55%,84% 44%,100% 62%,100% 100%,0 100%)}
+#present .ptile::after{background:linear-gradient(#06102000,#061020);clip-path:polygon(0 52%,37% 81%,54% 79%,73% 70%,100% 55%,100% 100%,0 100%)}
+#present .ptile:hover:not(:disabled){background-color:#123557;border-color:#b5d6ff}
+#present .ptile[aria-pressed=true]{border-color:#4fabff;box-shadow:0 0 0 2px #006bcb}
+#present .ptile b{position:absolute;left:7px;top:5px;font-size:11px;font-weight:600;letter-spacing:0;color:#bfd5f0}
+#present .pcommands{display:flex;flex-wrap:wrap;gap:8px}
+#present .pcommands button{flex:1;white-space:nowrap}
+#present .pmonitor{background:#030609;border:2px solid #28cb8b;position:relative;overflow:hidden;border-radius:12px}
+#present .pmonitor.pgm{border-color:#fa6067}
+#present .pmonitor canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#present .pmonitor span{position:absolute;left:8px;top:8px;padding:4px 8px;color:#06180d;background:#62e5a1;font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:5px}
+#present .pgm span{background:#c92d41;color:white}
+#present .pfeature{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:220px;background:linear-gradient(140deg,#102a4b,#121925 72%);padding:24px;border-radius:14px;border:1px solid var(--pl);gap:14px}
+#present .pfeature strong{font-size:clamp(18px,2.5vw,36px);overflow-wrap:anywhere;max-width:100%}
+#present .pfeature .psmall{max-width:350px}
+#present .phint{border-left:2px solid #377cb8;padding-left:12px;overflow-wrap:anywhere}
+#present dialog{color:#f6faff;background:#111822;border:1px solid #42536c;max-width:94vw;width:490px;border-radius:16px;padding:22px;margin:auto}
+#present dialog::backdrop{background:#02060bd9}
+#present dialog label{display:grid;gap:7px;margin:14px 0;font-size:14px}
+#present :is(textarea,input,select){width:100%;border-radius:8px;border:1px solid #344358;background:#090d13;color:white;padding:10px;line-height:1.5}
+#present textarea{resize:vertical}
+#present [hidden]{display:none!important}
+@media(max-width:900px){
+ #present .pshell{grid-template-columns:1.55fr 1fr}
+ #present .prun{grid-column:1/-1}
+ #present .plist{flex-direction:row;overflow-x:auto;padding:4px}
+ #present .pitem{flex:none;white-space:nowrap;width:auto}
+}
+@media(max-width:635px){
+ #present .pshell{display:flex;flex-direction:column}
+ #present .pgroup{padding:11px}
+ #present .ptile{aspect-ratio:auto;min-height:100px}
+ #present .pcommands button{font-size:13px;padding:8px}
+ #present .pitem{padding:7px}
+}
+</style>
+<div class="pshell">
+<div class="pcol pgroup prun">
+<div class="prow pbetween"><div class="pheading">Concert rundown</div><button id="p-add" aria-label="Add cue">+</button></div>
+<div class="plist" id="p-list"></div>
+<div class="pcommands"><button id="p-earlier" aria-label="Move selected cue earlier">↑</button><button id="p-later" aria-label="Move selected cue later">↓</button><button id="p-edit">Edit cue</button></div>
+</div>
+<div class="pcol">
+<div class="prow pbetween"><div><div id="p-label" class="pkicker"></div><div id="p-title" class="pheading"></div></div><button id="p-slides">Edit slides</button></div>
+<div id="p-content"></div>
+<div class="pcommands" id="p-walk"><button id="p-prev">← Previous</button><button class="pblue" id="p-next">Next slide →</button><button id="p-clear">Clear lyrics</button></div>
+<div class="psmall phint" id="p-msg" role="status"></div>
+<div class="prow pbetween"><span id="p-after" class="psmall"></span><button id="p-advance">Select next cue →</button></div>
+</div>
+<div class="pcol">
+<div class="pkicker">Output previews</div>
+<div class="pmonitor"><canvas id="p-room" width="640" height="360" aria-label="Simulated concert screens"></canvas><span>CONCERT SCREENS · 1 + 2</span></div>
+<div class="pmonitor pgm"><canvas id="p-program" width="640" height="360" aria-label="Simulated YouTube program"></canvas><span>YOUTUBE · PROGRAM</span></div>
+<div class="psmall">Choosing a rundown item opens its controls. Use a slide or cue button to send it. Check Preview in Live before pressing TAKE.</div>
+</div>
+</div>
+<dialog id="p-modal" aria-label="Edit concert rundown"><form id="p-form">
+<div class="pheading" id="p-action"></div>
+<label id="p-name-label">Cue name<input id="p-name" required maxlength="38"></label>
+<label id="p-type-label">Linked scene<select id="p-type"></select></label>
+<label id="p-text-label">Use a blank line between slides. Keep each slide to two lines.<textarea id="p-text" rows="11" maxlength="9000" spellcheck="true"></textarea></label>
+<div class="psmall" role="alert" id="p-error"></div>
+<div class="prow" style="margin-top:16px"><button type="button" id="p-remove">Remove cue</button><div style="flex:1"></div><button type="button" id="p-cancel">Cancel</button><button type="submit" class="pblue">Save</button></div>
+</form></dialog>
+<script>
+(()=>{
+ const root=document.getElementById('present'), q=id=>root.querySelector('#p-'+id), el=(tag,cls,txt)=>{const a=document.createElement(tag);a.className=cls;if(txt!==undefined)a.textContent=txt;return a};
+ const options={Welcome:'Welcome graphic',Announcements:'Loop announcement graphics.',Countdown:'Use the countdown and introduction selected in Live.',Camera:'Use the current camera framing. The room keeps its own visual.',Slides:'Share a slide.', 'Slides + Cam':'Show a slide with a camera inset online.',Video:'Use the video selected in Live.',Offering:'Show the offering graphic.',Worship:'Display song lyrics.',Standby:'Prepare the standby graphic.',};
+ const slidesFor=s=>['Slides','Slides + Cam','Worship'].includes(s);
+ const key='180.present.rundown.v1';
+ let cues=[['Announcements','Announcements'],['Countdown + Intro','Countdown'],['Band','Camera'],['Testimony','Camera'],['Video','Video'],['Offering','Offering'],['Altar Call','Worship'],['Closing','Standby']].map(([name,s])=>({name,s,slides:s==='Worship'?['We lift our voices\nin this place','Together here\nwith open hands','Lead us onward\ninto morning','Our hearts awake\nin quiet wonder','With every breath\nwe give thanks','In every season\nwe will sing']:[]}));
+ try{const stored=JSON.parse(localStorage.getItem(key));if(Array.isArray(stored)&&stored.length&&stored.every(a=>a&&Object.hasOwn(options,a.s)&&typeof a.name==='string'&&Array.isArray(a.slides)&&a.slides.every(t=>typeof t==='string')&&(!slidesFor(a.s)||a.slides.length)))cues=stored}catch{}
+ let index=Math.max(0,cues.findIndex(a=>a.s==='Worship')),current=-1,mode;
+ const item=()=>cues[index];
+ const msg=s=>q('msg').textContent=s;
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(cues))}catch{msg('Changes are available in this session only.')}};
+ const choose=(i,label)=>{index=i;current=-1;render();msg(label||'Ready to cue. Check the output previews after each change.')};
+ function send(n){
+   const a=item();if(!window.studio){msg('Studio link unavailable.');return}
+   if(slidesFor(a.s)){if(n<0||n>=a.slides.length)return;current=n;window.studio.lyrics(a.slides[n])}
+   window.studio.cue(a.s);
+   drawSelection();msg((slidesFor(a.s)?'Slide '+(current+1):a.name)+' cued. Check Live for any pending transition.');
+ }
+ function drawSelection(){
+   [...q('content').querySelectorAll('.ptile')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+   q('prev').disabled=current<1;q('next').disabled=current>=item().slides.length-1;
+   q('next').textContent=current<0?'First slide →':'Next slide →';
+ }
+ function render(){
+   const a=item(), has=slidesFor(a.s);
+   q('list').replaceChildren(...cues.map((o,i)=>{
+     const b=el('button','pitem');b.setAttribute('aria-pressed',String(i===index));b.append(el('span','',String(i+1).padStart(2,'0')),el('span','',o.name));b.onclick=()=>choose(i);return b;
+   }));
+   q('earlier').disabled=index===0;q('later').disabled=q('advance').disabled=index===cues.length-1;
+   q('label').textContent='Cue '+String(index+1).padStart(2,'0')+'  /  '+a.s;q('title').textContent=a.name;
+   q('after').textContent=cues[index+1]?'Up next · '+cues[index+1].name:'End of rundown';
+   q('slides').hidden=q('walk').hidden=!has;
+   q('clear').textContent=a.s==='Worship'?'Clear lyrics':'Clear slide';
+   const div=q('content');div.replaceChildren();div.className=has?'pgrid':'pfeature';
+   if(has){
+     a.slides.forEach((txt,i)=>{const b=el('button','ptile',txt);b.prepend(el('b','',String(i+1).padStart(2,'0')));b.onclick=()=>send(i);div.append(b)});
+   }else{
+     const b=el('button','pblue','Cue '+a.s+' →');b.onclick=()=>send();div.append(el('strong','',a.name),el('div','psmall',options[a.s]),b);
+   }
+   drawSelection();
+ }
+ q('next').onclick=()=>send(current+1);q('prev').onclick=()=>send(current-1);
+ q('clear').onclick=()=>{window.studio?.lyrics('');current=-1;drawSelection();msg('Text cleared. Select any slide to show it again.')};
+ q('advance').onclick=()=>{if(index+1<cues.length)choose(index+1)};
+ for(const [id,d] of [['earlier',-1],['later',1]])q(id).onclick=()=>{const j=index+d;if(cues[j]){[cues[index],cues[j]]=[cues[j],cues[index]];index=j;render();save()}};
+ for(const s in options)q('type').append(new Option(s,s));
+ const typeChange=()=>{q('text-label').hidden=!slidesFor(q('type').value)};
+ q('type').onchange=typeChange;
+ for(const m of ['add','edit','slides'])q(m).onclick=()=>{
+   mode=m;q('action').textContent={add:'Add a cue',edit:'Edit cue',slides:'Edit slides'}[m];
+   q('name-label').hidden=q('type-label').hidden=m==='slides';q('name').value=m==='add'?'':item().name;q('type').value=m==='add'?'Slides':item().s;
+   q('text').value=m==='add'?'':item().slides.join('\n\n');q('error').textContent='';q('remove').hidden=m!=='edit'||cues.length===1;q('remove').textContent='Remove cue';typeChange();q('modal').showModal();
+ };
+ q('remove').onclick=()=>{if(q('remove').textContent!=='Confirm removal'){q('remove').textContent='Confirm removal';return}cues.splice(index,1);q('modal').close();choose(Math.min(index,cues.length-1));save()};
+ q('cancel').onclick=()=>q('modal').close();
+ q('form').onsubmit=e=>{
+  e.preventDefault();const name=q('name').value.trim(),s=q('type').value,slides=q('text').value.trim().split(/\n[ \t]*\n+/).map(a=>a.trim()).filter(Boolean);
+  if(!name||slidesFor(s)&&(!slides.length||slides.some(l=>l.split('\n').length>2))){q('error').textContent='Give the cue a name and add slides of one or two lines each.';return}
+  if(mode==='add')index=cues.length;cues[index]={name,s,slides};q('modal').close();choose(index,'Saved. Cue the item when ready.');save();
+ };
+ window.presentCue=s=>{if(item().s===s)return;const i=cues.findIndex(a=>a.s===s);if(i>=0)choose(i,'Selected from 180 Live.')};
+ function draw(){if(root.getClientRects().length&&window.studio?.draw){for(const id of ['room','program'])window.studio.draw(q(id),id)}}
+ setInterval(draw,160);choose(index);
+})();
+</script>
+</section>

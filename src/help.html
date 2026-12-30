@@ -1,0 +1,183 @@
+<section class="page" id="help">
+<style>
+#help .hp-shell{margin:auto;max-width:1230px;padding:clamp(12px,2vw,24px);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f7faff;--h-border:#303b4b;--h-muted:#acbcd0;--h-blue:#0786ff}
+#help .hp-shell *{box-sizing:border-box}
+#help .hp-shell button,#help .hp-shell select{font:inherit;font-weight:600;color:inherit;border:1px solid #3d4a5d;background:#1a2330;border-radius:9px;padding:10px 14px;min-height:42px;cursor:pointer;white-space:normal;line-height:1.3;transition:background .16s,border-color .16s}
+#help .hp-shell button:hover,#help .hp-shell select:hover{background:#243447;border-color:#6591bb}
+#help .hp-shell button:focus-visible,#help select:focus-visible{outline:3px solid #73c0ff;outline-offset:3px}
+#help .hp-shell button:disabled{opacity:.45;cursor:default}
+#help .hp-shell .hp-primary{background:#056ed8;border-color:#309afa;color:white}
+#help .hp-shell .hp-primary:hover{background:#0279f0}
+#help .hp-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#help .hp-between{justify-content:space-between}
+#help .hp-muted{font-size:14px;color:var(--h-muted)}
+#help .hp-heading{font-size:clamp(25px,3vw,35px);font-weight:740;letter-spacing:-.035em;margin:0}
+#help .hp-up{font-size:11px;font-weight:750;letter-spacing:.135em;text-transform:uppercase;color:#88c8ff}
+#help .hp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,33%);gap:18px;align-items:start;margin:18px 0}
+#help .hp-card{padding:clamp(18px,2.1vw,30px);background:#141b24;border:1px solid var(--h-border);border-radius:16px;min-width:0}
+#help .hp-device{background:radial-gradient(ellipse at top,#13253c,#080d14 72%);text-align:center;border:2px solid #475970;border-radius:34px;padding:22px;margin:auto;width:100%;max-width:393px;overflow-wrap:anywhere}
+#help .hp-camera{background:#010409;width:76px;height:8px;border-radius:12px;margin:-8px auto 17px}
+#help .hp-brand{font-size:22px;font-weight:900;letter-spacing:-.05em;font-style:italic}
+#help .hp-device svg{margin:18px auto 8px;display:block}
+#help .hp-device h3{margin:0;font-size:23px;letter-spacing:-.03em}
+#help .hp-case{background:#141e2a;border-radius:12px;padding:13px;margin:16px 0;border:1px solid #334154}
+#help .hp-case strong{display:block;font-size:17px;margin:6px 0}
+#help .hp-steps{padding:17px 0 19px 0;border-top:1px solid var(--h-border);margin-top:16px}
+#help .hp-question{font-size:clamp(20px,2.2vw,28px);font-weight:700;letter-spacing:-.028em;line-height:1.25;margin:14px 0 9px}
+#help .hp-steptext{margin:0 0 23px;font-size:16px;color:#c1d0e1;line-height:1.55;max-width:65ch}
+#help .hp-even{flex:1;min-width:100px}
+#help .hp-shell .hp-alert{width:100%;background:#0f273e;border:1px solid #439ffc;padding:13px;color:#e2f2ff}
+#help .hp-shell .hp-link{padding:5px 0;background:transparent;border:none;color:#80c4ff;min-height:32px;font-size:14px}
+#help .hp-faults{margin-top:16px;padding:16px 20px}
+#help .hp-faults button{padding:8px 12px;font-size:14px}
+#help .hp-shell [hidden]{display:none!important}
+@media(max-width:780px){#help .hp-grid{grid-template-columns:1fr}#help .hp-card{padding:17px}#help .hp-device{margin-top:5px}#help .hp-shell select{width:100%;min-width:0}#help .hp-faults button{flex:1 1 44%}}
+</style>
+<div class="hp-shell">
+ <div class="hp-row hp-between">
+  <div><div class="hp-up">Offline guide &nbsp; / &nbsp; ONE80</div><h2 class="hp-heading">Help Center</h2></div>
+  <button type="button" data-hp="back">← Back to Live</button>
+ </div>
+ <div class="hp-grid">
+  <div>
+   <div class="hp-card">
+    <div class="hp-row hp-between"><label for="hp-topic" class="hp-muted">What’s happening?</label><select id="hp-topic"></select></div>
+    <div class="hp-steps" aria-live="polite">
+     <div class="hp-row hp-between"><div class="hp-up" id="hp-index"></div><button type="button" class="hp-link" data-hp="previous">← Previous step</button></div>
+     <div id="hp-question" class="hp-question"></div><p class="hp-steptext" id="hp-tip"></p>
+     <div class="hp-row">
+      <button class="hp-even hp-primary" data-hp="yes" type="button">Yes</button>
+      <button class="hp-even" data-hp="no" type="button">No</button>
+      <button class="hp-even" data-hp="reset" type="button" hidden>Start over</button>
+     </div>
+    </div>
+    <button type="button" data-hp="notify" class="hp-alert">Notify Anthony &amp; Dominic · Simulate</button>
+    <div class="hp-muted" style="margin-top:10px" id="hp-status" role="status">Practice only. No message leaves this device.</div>
+   </div>
+   <div class="hp-card hp-faults">
+    <div class="hp-up">Practice a failure</div>
+    <div class="hp-muted" style="margin:5px 0 12px">Choose a fault, then check Preview and Program in Live.</div>
+    <div class="hp-row">
+     <button data-fault="camera" type="button">Camera loss</button>
+     <button data-fault="internet" type="button">Internet outage</button>
+     <button data-fault="audio" type="button">No sound</button>
+     <button data-fault="restore" type="button" style="color:#74efb7">Restore inputs</button>
+    </div>
+    <div class="hp-muted" id="hp-training" role="status"></div>
+   </div>
+  </div>
+  <aside class="hp-device" id="hp-device" aria-label="180 Remote simulated phone">
+   <div class="hp-camera"></div><div class="hp-brand">180<span style="color:#0786ff"> / </span>REMOTE</div>
+   <div class="hp-up" style="margin-top:5px">Phone simulator</div>
+   <svg width="48" height="48" viewBox="0 0 24 24" id="hp-bell" fill="none" stroke="#76bcff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20a2.4 2.4 0 0 0 4 0M2 9a10 10 0 0 1 2-5m16 0a10 10 0 0 1 2 5"/></svg>
+   <h3 id="hp-title">No active alerts</h3>
+   <div class="hp-case"><div class="hp-muted" id="hp-time">Concert Room</div><strong id="hp-message">Standing by</strong><div id="hp-trace" class="hp-muted">Only Anthony and Dominic receive help requests in this exercise.</div></div>
+   <div id="hp-respond" hidden>
+    <label class="hp-muted" for="hp-name">Respond as</label>
+    <select id="hp-name" style="margin:6px 0 10px;width:100%"><option>Anthony</option><option>Dominic</option></select>
+    <button class="hp-primary" type="button" data-hp="ack" style="width:100%">I’m on my way</button>
+   </div>
+   <button type="button" class="hp-link" data-hp="clear" hidden>Clear practice alert</button>
+   <div class="hp-muted" style="padding:13px 0 0;border-top:1px solid #27384b;margin-top:14px">In a real outage, if nobody responds, find Anthony or Dominic in person.</div>
+  </aside>
+ </div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('help'),el=k=>root.querySelector('#hp-'+k),btn=k=>root.querySelector('[data-hp="'+k+'"]');
+ const guide={
+ audio:['No livestream audio',
+ ['Is the soundboard meter moving?', 'Look at the Soundboard meter in Live during a spoken line or a song. The rehearsal meter is simulated.',2,3],
+ ['Can you hear the mix on a separate monitor?', 'Have Dominic listen to the returning feed on a separate device with headphones. Keep the Mac headphone output dedicated to the soundboard to avoid a feedback loop.',0,4],
+ ['Is the ATEM SDI connected to the Mac?', 'Check the USB-C connection at both ends without disturbing the room screens. Ask Dominic before touching the soundboard.',4,5],
+ ['Can Dominic confirm the broadcast output is active?', 'Ask him to check the feed to the ATEM, including playback. Do not turn up the entire house mix. Is the stream audible now?',0,-1],
+ ['Did the signal return after checking the connection?', 'Have the sound technician verify the ATEM input and its USB-C cable. Avoid unplugging active equipment.',2,-1]],
+ echo:['Echo or doubled audio',
+ ['Does the echo happen only during videos?', 'Listen to a spoken line and then to a video. Use headphones on a separate monitoring device.',2,3],
+ ['Is there only one playback path?', 'If the board return includes the video, ask Dominic to check for a duplicate app or embedded SDI source.',3,4],
+ ['Is the echo gone on the remote feed?', 'Keep the return out of the Mac headphone output. Mute nearby stream players and listen again after the stream delay.',0,-1],
+ ['Did removing the duplicate resolve it?', 'Have the technician isolate the duplicate source. Leave the board return in place.',0,-1]],
+ camera:['Camera disconnected',
+ ['Is the camera visible in Preview?', 'Leave the holding graphic on air until the camera is stable. In practice, use Restore inputs to simulate reconnection.',3,2],
+ ['Has the camera returned to Preview?', 'Check the phone’s power and wired video connection. Keep the tripod fixed and wait for reconnection.',3,-1],
+ ['Is the shot steady and framed correctly?', 'Watch Preview for several seconds and confirm the performer is in focus.',4,-1],
+ ['Does Program now show the intended shot?', 'Use TAKE CAMERA LIVE or TAKE only when the recovered shot is ready. Confirm audio is still present.',0,-1]],
+ internet:['Internet disconnected',
+ ['Is the wired connection still active?', 'Check Ethernet at the Mac Studio and router. Leave local recording and the room screens running.',3,2],
+ ['Did the connection return?', 'Check the cable seating. Do not restart a shared router during a concert. Use Restore inputs in practice.',3,-1],
+ ['Did the original broadcast reconnect?', 'Allow retries. Never create a second public broadcast without operator approval. In rehearsal, check the simulated status only.',0,-1]],
+ displays:['Concert monitors blank',
+ ['Are both screens blank?', 'Check each room monitor separately. They normally share the same splitter.',2,3],
+ ['Is the correct room slide selected?', 'Check the room output in Present, independently of the YouTube picture. During rehearsal, room displays are intentionally disconnected.',4,5],
+ ['Is the affected monitor on the correct input?', 'Ask the team to inspect power and the splitter branch for that display. Leave the working screen connected.',4,5],
+ ['Are both screens displaying the expected image?', 'Check the path from Mac HDMI through the converter, ATEM SDI and splitter. Do not unplug active cables.',0,-1],
+ ['Did the correct picture return?', 'Confirm the room cue and input with the operator. Training mode never drives actual displays.',0,-1]],
+ lyrics:['Lyrics missing',
+ ['Are lyrics visible in the room preview?', 'Check the selected lyric slide in Present before changing the broadcast.',2,3],
+ ['Is Worship the active scene?', 'Lyrics normally appear over the camera in Worship. Check the scene label in Program.',4,5],
+ ['Did the room preview update?', 'Select the correct song and line in Present. Verify that lyrics have not been cleared.',2,-1],
+ ['Do both previews show the right line?', 'Confirm the link between the apps is enabled for this scene. Ask an administrator to check the rules if needed.',0,-1],
+ ['Do lyrics appear on the camera now?', 'Cue Worship in Preview. Once the correct shot and lyrics appear, use TAKE.',0,-1]],
+ frozen:['App appears frozen',
+ ['Is the outgoing picture still moving?', 'Check a separate monitor or ask the team to verify the audience feed before touching the app.',2,3],
+ ['Did the controls start responding again?', 'Keep the program running. Wait briefly, then inspect the dashboard. Do not force quit an active broadcast.',0,-1],
+ ['Can you still open Standby?', 'If the controls respond and the picture has failed, use the approved standby scene. Ask the team for help rather than restarting the Mac.',4,-1],
+ ['Has normal operation returned?', 'Wait for recovery, check Preview and confirm sound before returning to the performance.',0,-1]],
+ other:['Something else',['Can you identify the affected output?', 'Compare the room screens, the soundboard signal and the YouTube program picture. Keep working outputs unchanged.',2,-1],['Did the issue clear?', 'Note which output failed, what was playing and when it started. Use a matching guide above or ask for help.',0,-1]]
+ };
+ let step=1,path=[],ack='',active=false;
+ const current=()=>guide[el('topic').value];
+ for(const [key,steps] of Object.entries(guide)) el('topic').add(new Option(steps[0],key));
+ function render(){
+  let done=step<=0,rec=step>0?current()[step]:step===0?['Check complete','Confirm the problem is resolved in both the room and the broadcast preview. Return to Live when ready.']:['Ask for help','Leave working outputs alone. In rehearsal, practice notifying both technicians below. If this is real, find Anthony or Dominic directly.'];
+  el('index').textContent=done?'End of guide':'Step '+(path.length+1);
+  el('question').textContent=rec[0];el('tip').textContent=rec[1];
+  btn('yes').hidden=btn('no').hidden=done;btn('reset').hidden=!done;btn('previous').hidden=!path.length;
+ }
+ function reset(){step=1;path=[];render()}
+ el('topic').onchange=reset;
+ for(let [b,i] of [['yes',2],['no',3]])btn(b).onclick=()=>{if(step<=0)return;path.push([step,b]);step=current()[step][i];render()};
+ btn('previous').onclick=()=>{if(path.length)step=path.pop()[0];render()};
+ btn('reset').onclick=reset;
+ btn('back').onclick=()=>window.studio.go('live');
+ window.acknowledged=()=>ack;
+ window.notifyTeam=(message,detail='Simulated alert for Anthony and Dominic.')=>{
+  let msg=String(message||'Operator needs assistance');
+  if(active&&el('message')?.textContent===msg)return;
+  active=true;ack='';
+  el('bell').setAttribute('stroke','#ff5262');
+  el('title').textContent='Help requested';el('message').textContent=msg;
+  el('time').textContent='Concert Room · '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  el('trace').textContent=detail;
+  el('respond').hidden=btn('clear').hidden=false;
+  el('status').textContent='Simulation only. Waiting for Anthony or Dominic to respond here.';
+  window.dispatchEvent(new CustomEvent('teamalert',{detail:msg}));
+ };
+ btn('notify').onclick=()=>{
+  window.notifyTeam(current()[0],path.length?'Checks attempted: '+path.length+' · Last answer: '+path[path.length-1][1]:'Operator requested help directly.');
+  el('device').scrollIntoView({behavior:'smooth',block:'nearest'});
+ };
+ btn('ack').onclick=()=>{
+  if(!active)return;
+  ack=el('name').value+' is on the way.';
+  el('title').textContent='Acknowledged';el('trace').textContent=ack;
+  el('bell').setAttribute('stroke','#54e5ac');el('respond').hidden=true;
+  el('status').textContent='Simulated response · '+ack;
+  window.dispatchEvent(new CustomEvent('teamack',{detail:ack}));
+ };
+ btn('clear').onclick=()=>{
+  active=false;ack='';el('respond').hidden=btn('clear').hidden=true;
+  el('title').textContent='No active alerts';el('message').textContent='Standing by';el('trace').textContent='Only Anthony and Dominic receive help requests in this exercise.';
+  el('time').textContent='Concert Room';el('status').textContent='Practice only. No message leaves this device.';
+  el('bell').setAttribute('stroke','#76bcff');window.dispatchEvent(new CustomEvent('teamack',{detail:''}));
+ };
+ root.querySelectorAll('[data-fault]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.fault;
+  if(k!=='restore'){el('topic').value=k;reset()}
+  el('training').textContent=k==='restore'?'Inputs restored. Check Preview before using TAKE.':'Practice fault selected · '+b.textContent;
+  window.studio.fault(k);
+ });
+ reset();
+})();
+</script>
+</section>

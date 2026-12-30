@@ -1,0 +1,189 @@
+<section id="setup" class="page" aria-label="Concert setup">
+<style>
+#setup .su{max-width:1060px;margin:0 auto;color:#f6f9ff;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:clamp(12px,2vw,26px);box-sizing:border-box}
+#setup .su *{box-sizing:border-box}
+#setup .su [hidden]{display:none!important}
+#setup .su h2,#setup .su h3,#setup .su p{margin:0;text-transform:none;letter-spacing:normal}
+#setup .su h2{font-size:clamp(25px,3vw,36px);line-height:1.1;letter-spacing:-.035em}
+#setup .su h3{font-size:19px;margin:0 0 14px}
+#setup .su p,#setup .su small{color:#b4c2d4;font-size:14px}
+#setup .su .su-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+#setup .su .su-kicker{color:#6abaff;letter-spacing:.14em;font-weight:750;font-size:11px;margin:0 0 7px}
+#setup .su .su-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+#setup .su .su-card{background:#121a24;border:1px solid #293545;border-radius:16px;padding:clamp(14px,2.2vw,25px);min-width:0}
+#setup .su button,#setup .su input:not([type="checkbox"]),#setup .su select,#setup .su textarea{border-radius:9px;border:1px solid #354357;color:#f5f8ff;min-height:42px;background:#0a1019;font:inherit;line-height:1.35;letter-spacing:normal;padding:10px 13px;margin:0;box-shadow:none;max-width:100%}
+#setup .su button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#1d2734;cursor:pointer;font-weight:600;transition:background .15s}
+#setup .su button:hover:not(:disabled){background:#263954;border-color:#58afff}
+#setup .su button:disabled{cursor:not-allowed;opacity:.5}
+#setup .su button.su-next{background:#0872dc;border-color:#288dec;color:white}
+#setup .su button.su-next:hover:not(:disabled){background:#0883fb}
+#setup .su .su-wide,#setup .su input:not([type=checkbox]),#setup .su textarea,#setup .su select{display:block;width:100%}
+#setup .su .su-profile{width:100%;justify-content:flex-start;text-align:left;gap:14px;padding:13px;min-height:66px;margin-bottom:9px}
+#setup .su .su-profile[aria-pressed=true]{background:#102e4b;border-color:#299fff}
+#setup .su .su-profile span:first-child{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#28486a}
+#setup .su .su-profile small{margin-left:auto;font-size:12px;font-weight:500}
+#setup .su #suPin{font-size:24px;letter-spacing:.56em;text-indent:.56em;text-align:center;margin:10px 0}
+#setup .su .su-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+#setup .su .su-pad button{font-size:17px;padding:6px}
+#setup .su .su-note{font-size:13px;padding:8px 0;color:#a9bbd1}
+#setup .su .su-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#setup .su .su-preview{border:1px solid #34516c;aspect-ratio:16/9;background:radial-gradient(ellipse at top right,#a75b26 0%,transparent 52%),radial-gradient(ellipse at 10% 5%,#036bc9 0%,transparent 63%),#071022;border-radius:10px;display:grid;place-items:center;overflow:hidden;margin:0 0 10px;position:relative;isolation:isolate}
+#setup .su .su-preview img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+#setup .su .su-art{text-align:center;letter-spacing:.23em;font-size:12px;font-weight:700}
+#setup .su .su-art b{display:block;font-size:clamp(32px,5vw,68px);letter-spacing:-.06em;line-height:1.1;font-style:italic}
+#setup .su .su-art b:after{content:"";display:block;margin:0 auto 10px;width:82%;height:4px;background:#009bff;transform:rotate(-3deg)}
+#setup .su .su-field{display:block;margin:10px 0 6px;font-weight:600}
+#setup .su textarea{resize:vertical;min-height:135px}
+#setup .su .su-check,#setup .su .su-status{border-top:1px solid #2a3443;padding:12px 0;display:flex;gap:11px;align-items:center}
+#setup .su .su-check{cursor:pointer}
+#setup .su .su-status{justify-content:space-between}
+#setup .su input[type=checkbox]{width:19px;height:19px;flex-shrink:0;margin:0;accent-color:#0786ff}
+#setup .su .su-good{color:#65e2aa;font-weight:600}
+#setup .su .su-warn{color:#ffbb78}
+#setup .su #suMeta{overflow-wrap:anywhere}
+#setup .su .su-footer{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:720px){#setup .su .su-grid{grid-template-columns:1fr}#setup .su .su-profile{min-height:44px;padding:7px 10px}#setup .su .su-card{padding:14px}#setup .su .su-head{margin-bottom:9px}}
+</style>
+<div class="su">
+  <div class="su-head"><div><div class="su-kicker" id="suStep">01 / 03 &nbsp; CONCERT REHEARSAL</div><h2 id="suHeading" tabindex="-1">Who’s operating tonight?</h2></div><button type="button" id="suOut" hidden>Sign out</button></div>
+  <p id="suIntro">Practice with a demo profile. Use the PIN shown below, never your own.</p>
+  <div id="suLogin" class="su-grid">
+    <div class="su-card"><h3>Media team</h3><div id="suPeople"></div><p class="su-note">These sample PINs demonstrate the workflow. They do not secure this prototype.</p></div>
+    <form class="su-card" id="suForm" autocomplete="off">
+      <div class="su-row"><label for="suPin"><b>4-digit PIN</b></label><span id="suHint" class="su-good"></span></div>
+      <input type="password" inputmode="numeric" maxlength="4" autocomplete="off" id="suPin" placeholder="••••" aria-label="Demo PIN">
+      <div class="su-pad" id="suPad"></div>
+      <button class="su-next su-wide" type="submit">Sign in</button>
+      <div role="alert" class="su-warn" id="suError"></div>
+    </form>
+  </div>
+  <form id="suDraft" hidden>
+    <div class="su-grid">
+      <div class="su-card">
+        <div class="su-preview"><div class="su-art"><b>ONE80</b>SATURDAYS &nbsp; • &nbsp; 7 PM</div><img id="suImage" alt="Selected thumbnail" hidden></div>
+        <div class="su-row"><button id="suReplace" type="button">Replace thumbnail</button><button id="suReset" type="button" hidden>Use default</button></div>
+        <input type="file" id="suFile" accept="image/png,image/jpeg,image/webp" hidden>
+        <div id="suFileError" role="alert" class="su-warn"></div>
+        <div class="su-note">Local image only · PNG, JPEG or WebP</div>
+        <label class="su-check"><input id="suRecord" type="checkbox" checked> Simulate program recording</label>
+        <p id="suRecordHint"></p>
+      </div>
+      <div class="su-card">
+        <label for="suTitle" class="su-field">Title</label><input id="suTitle" value="ONE80 Saturday Night" maxlength="100" required>
+        <label for="suDesc" class="su-field">Description</label><textarea id="suDesc" rows="7">The Door Christian Fellowship Church
+119 W Taylor Street, Hobbs, NM 88240
+
+Service Times
+Sunday Morning — 10:30 AM
+Sunday Evening — 6:30 PM
+Wednesday Evening — 7:30 PM
+
+The ONE80 Concert
+Saturday — 7:00 PM
+
+https://www.thedoorhobbs.com</textarea>
+        <label for="suAudience" class="su-field">Audience</label><select id="suAudience"><option>No, not made for kids</option><option>Yes, made for kids</option></select>
+        <div class="su-note">Simulated visibility · Public when live, replay stays public.</div>
+      </div>
+    </div>
+    <div class="su-footer"><p>This draft lasts until you close or reload the page.</p><button type="submit" class="su-next">Create rehearsal draft →</button></div>
+  </form>
+  <div id="suVerify" hidden>
+    <div class="su-grid">
+      <div class="su-card">
+        <h3>Rehearsal system</h3>
+        <div id="suAutomatic"></div>
+        <p class="su-note">This checks only the local demo. The ATEM, room displays, audio, storage, internet and YouTube connection require in-person testing.</p>
+        <button type="button" id="suRecheck">Run checks again</button>
+      </div>
+      <div class="su-card">
+        <div class="su-row"><h3>Practice checklist</h3><span class="su-good" id="suCount"></span></div>
+        <label class="su-check"><input type="checkbox">Check the camera framing in Preview</label>
+        <label class="su-check"><input type="checkbox">Review both room screens in Present</label>
+        <label class="su-check"><input type="checkbox">Review audio levels and the sync check</label>
+        <label class="su-check"><input type="checkbox">Check the opening clip and slide order</label>
+        <label class="su-check"><input type="checkbox">Verify the title, thumbnail and audience</label>
+      </div>
+    </div>
+    <div class="su-card">
+      <div id="suMeta"></div>
+      <div class="su-note">Hobbs time · 6:50 PM announcements → 6:55 PM countdown + intro → camera at clip end</div>
+      <div class="su-footer"><button type="button" id="suBack">Edit draft</button><div id="suSigned" role="status" class="su-good"></div><button type="button" class="su-next" id="suSign" disabled>Sign off</button><button type="button" class="su-next" id="suArm" hidden>Arm rehearsal →</button></div>
+    </div>
+  </div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('setup'), el=k=>root.querySelector('#su'+k);
+ const team=[['Operator 01','1800'],['Anthony','1101'],['Pastor','1102'],['Dominic','1103']];
+ let chosen=0,user=null,stamp=null,ready=false,url='';
+ const checks=[...el('Verify').querySelectorAll('input[type=checkbox]')];
+ window.setupUser=()=>user?{...user}:null;
+ window.setupStatus=()=>({signedOff:!!stamp,signedAt:stamp,name:user?.name||'',admin:!!user?.admin,title:el('Title').value.trim(),record:el('Record').checked,checks:checks.map(a=>a.checked)});
+ const page=i=>{
+  ['Login','Draft','Verify'].forEach((x,n)=>el(x).hidden=i!==n);
+  el('Step').textContent='0'+(i+1)+' / 03  ·  CONCERT REHEARSAL';
+  el('Heading').textContent=['Who’s operating tonight?','YouTube broadcast draft','Pre-service checklist'][i];
+  el('Intro').textContent=['Practice with a demo profile. Use the PIN shown below, never your own.','Prepare an offline draft. Nothing is sent to YouTube.','Practice your checks before starting the simulated clock.'][i];
+  el('Out').hidden=!user;
+  el('Heading').focus({preventScroll:true});
+  if(el('Heading').getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
+ };
+ function select(i){chosen=i;el('Pin').value='';el('Error').textContent='';el('Hint').textContent='Demo PIN · '+team[i][1];[...el('People').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i?'true':'false'))}
+ team.forEach(([name],i)=>{
+   const b=document.createElement('button');b.type='button';b.className='su-profile';
+   b.innerHTML='<span>'+name[0]+'</span>'+name+'<small>'+(i?'Administrator':'Operator')+'</small>';
+   b.onclick=()=>select(i);el('People').append(b)
+ });select(0);
+ const pin=el('Pin');
+ pin.oninput=()=>{pin.value=pin.value.replace(/\D/g,'');el('Error').textContent=''};
+ for(const k of ['1','2','3','4','5','6','7','8','9','Clear','0','⌫']){
+   const b=document.createElement('button');b.type='button';b.textContent=k;if(k==='⌫')b.setAttribute('aria-label','Backspace');
+   b.onclick=()=>{pin.value=k==='Clear'?'':k==='⌫'?pin.value.slice(0,-1):(pin.value+k).slice(0,4);pin.oninput()};el('Pad').append(b)
+ }
+ el('Form').onsubmit=e=>{
+  e.preventDefault();
+  if(pin.value!==team[chosen][1]){pin.value='';el('Error').textContent='Try the demo PIN shown above.';pin.focus();return}
+  user={name:team[chosen][0],admin:chosen!==0};pin.value='';
+  el('Out').textContent=user.name+' · Sign out';
+  el('Record').disabled=!user.admin;el('RecordHint').textContent=user.admin?'Admin setting for this rehearsal.':'Only an administrator can change this setting.';
+  page(1)
+ };
+ el('Out').onclick=()=>{user=null;select(0);clearSign();page(0)};
+ el('Replace').onclick=()=>el('File').click();
+ const reset=()=>{el('Image').removeAttribute('src');el('Image').hidden=el('Reset').hidden=true;if(url)URL.revokeObjectURL(url);url='';el('File').value='';el('FileError').textContent=''};
+ el('Reset').onclick=reset;
+ el('File').onchange=()=>{
+   const f=el('File').files[0];if(!f)return;
+   reset();if(!['image/png','image/jpeg','image/webp'].includes(f.type)){el('FileError').textContent='Use PNG, JPEG or WebP.';return}
+   url=URL.createObjectURL(f);el('Image').onerror=()=>{reset();el('FileError').textContent='Could not open that image.'};
+   el('Image').src=url;el('Image').hidden=el('Reset').hidden=false
+ };
+ function refresh(){
+  let n=checks.filter(a=>a.checked).length;
+  el('Count').textContent=n+' / '+checks.length;el('Sign').disabled=!ready||n!==checks.length;
+  el('Sign').hidden=!!stamp;el('Arm').hidden=!stamp;
+  el('Signed').textContent=stamp?user.name+' signed at '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+ }
+ function clearSign(){stamp=null;checks.forEach(a=>a.checked=false);refresh()}
+ checks.forEach(a=>a.onchange=()=>{stamp=null;refresh()});
+ function recheck(){
+   let entries=[['Profile selected',!!user],['Title entered',!!el('Title').value.trim()],['Canvas support',!!document.createElement('canvas').getContext('2d')],['Schedule simulator',typeof window.studio?.arm==='function']];
+   ready=entries.every(a=>a[1]);
+   el('Automatic').innerHTML=entries.map(([label,ok])=>'<div class="su-status">'+label+(ok?'<span class="su-good">✓ Ready':'<span class="su-warn">Unavailable')+'</span></div>').join('');
+   if(!ready)stamp=null;refresh()
+ }
+ el('Recheck').onclick=recheck;
+ el('Title').oninput=()=>el('Title').setCustomValidity('');
+ el('Draft').onsubmit=e=>{
+   e.preventDefault();if(!user)return;
+   const s=window.setupStatus();if(!s.title){el('Title').setCustomValidity('Enter a title.');el('Title').reportValidity();return}
+   el('Meta').textContent=s.title+'  ·  '+s.name+'  ·  '+el('Audience').value;
+   clearSign();recheck();page(2)
+ };
+ el('Back').onclick=()=>{clearSign();page(1)};
+ el('Sign').onclick=()=>{recheck();if(user&&ready&&checks.every(a=>a.checked)){stamp=new Date().toISOString();refresh()}};
+ el('Arm').onclick=()=>{recheck();if(user&&stamp&&ready){const {name,title,record}=window.setupStatus();window.studio.arm({name,title,record})}};
+})();
+</script>
+</section>

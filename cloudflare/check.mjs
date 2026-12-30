@@ -76,3 +76,11 @@ test('build contains the complete offline rehearsal with valid inline JavaScript
   assert.ok(scripts.length >= 4);
   for (const [, source] of scripts) new Script(source);
 });
+
+test('deployment targets only the requested rehearsal subdomain', async () => {
+  const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, false);
+  assert.deepEqual(config.routes, [{pattern:'present.thedominicmontoya.com', custom_domain:true}]);
+  assert.equal(config.assets, undefined);
+});

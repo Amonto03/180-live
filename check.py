@@ -1,0 +1,118 @@
+"""End-to-end browser smoke test for the offline 180 rehearsal draft."""
+import os, re, sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+artifact=Path(sys.argv[1] if len(sys.argv)>1 else '180-Live.html').resolve(strict=True)
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    page=browser.new_page(viewport=dict(width=1440,height=900))
+    page.set_default_timeout(3500)
+    expect.set_options(timeout=3500)
+    errors=[];external=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('request',lambda r:external.append(r.url) if r.url.startswith(('http:','https:')) else None)
+    page.on('console',lambda m:print('console:',m.text[:160]) if m.type=='error' else None)
+    loc=page.locator
+    click=page.click
+    txt=lambda key:loc('#'+key).text_content().strip()
+    def go(name):
+        click(f'#bar [data-go="{name}"]')
+        expect(loc('#'+name+'.active')).to_be_visible()
+        expect(loc('.page.active')).to_have_count(1)
+    def status():
+        return {k:txt(k) for k in ['preName','proName','roomLabel','phase','phaseInfo','lclock','lstatus','banner'] if loc('#'+k).count()}
+    def wait_match(key,regex,timeout=3500):
+        expect(loc('#'+key)).to_have_text(re.compile(regex,re.I),timeout=timeout)
+    def scene(name):
+        loc('#scenes button').filter(has_text=re.compile(name,re.I)).first.click()
+    def take():
+        pre,pro=txt('preName'),txt('proName')
+        assert pre and pro and pre!=pro,(pre,pro)
+        click('#take')
+        expect(loc('#proName')).to_have_text(pre)
+        expect(loc('#preName')).to_have_text(pro)
+    try:
+        page.goto(artifact.as_uri())
+        for name in ['present','setup','help','settings','live']:go(name)
+        expect(loc('#scenes button')).to_have_count(8)
+        print('PASS: navigation',status(),flush=True)
+        click('#cut')
+        scene('Standby' if 'Standby' not in txt('proName') else 'Slides')
+        take()
+        scene('Camera')
+        loc('#presets button').filter(has_text='Center').click()
+        if txt('preName')==txt('proName'):loc('#presets button').filter(has_text='Wide').click()
+        take()
+        print('PASS: two TAKE swaps and preset',status(),flush=True)
+        go('present')
+        loc('#p-list button').filter(has_text='Altar Call').click()
+        click('#p-next')
+        expect(loc('#p-content .ptile[aria-pressed=true]')).to_have_count(1)
+        wait_match('preName','Worship')
+        go('live'); take();go('present')
+        click('#p-next')
+        expect(loc('#p-content .ptile').nth(1)).to_have_attribute('aria-pressed','true')
+        click('#p-prev');click('#p-clear')
+        expect(loc('#p-content .ptile[aria-pressed=true]')).to_have_count(0)
+        loc('#p-list button').filter(has_text='Offering').click()
+        click('#p-content button')
+        wait_match('preName','Offering')
+        print('PASS: Present lyric controls, worship and offering cues',flush=True)
+        go('live');scene('Camera');take()
+        go('help');click('[data-fault=camera]')
+        wait_match('proName','Standby|Logo|Hold|ONE80')
+        holding=txt('proName')
+        go('help');click('[data-fault=restore]')
+        go('live')
+        wait_match('preName','Camera|Wide|Center|Left|Right|Custom')
+        assert txt('proName')==holding, status()
+        expect(loc('#recButton')).to_be_visible()
+        click('#recButton')
+        wait_match('proName','Camera|Wide|Center|Left|Right|Custom')
+        expect(loc('#recButton')).to_be_hidden()
+        print('PASS: camera loss, restore to preview only and operator TAKE',status(),flush=True)
+        go('help')
+        click('[data-hp=notify]');page.select_option('#hp-name',label='Dominic');click('[data-hp=ack]')
+        assert 'Dominic' in (txt('hp-status')+txt('hp-trace')+txt('hp-title'))
+        print('PASS: simulated help acknowledgment',flush=True)
+        go('setup')
+        page.fill('#suPin','0000');click('#suForm [type=submit]')
+        expect(loc('#suError')).not_to_be_empty()
+        page.fill('#suPin','1800');click('#suForm [type=submit]')
+        expect(loc('#suRecord')).to_be_disabled()
+        page.fill('#suTitle','ONE80 smoke test')
+        click('#suDraft [type=submit]')
+        expect(loc('#suSign')).to_be_disabled()
+        for check in loc('#suVerify input[type=checkbox]').all():check.check()
+        click('#suSign')
+        expect(loc('#suSigned')).to_contain_text('Operator 01')
+        click('#suArm')
+        expect(loc('#live.active')).to_be_visible()
+        expect(loc('#eventName')).to_have_text('ONE80 smoke test')
+        print('PASS: PIN, role, draft, checklist, sign-off and arming',status(),flush=True)
+        page.select_option('#rate','60')
+        wait_match('proName','Announce',9000)
+        click('#hold')
+        page.wait_for_timeout(5550)
+        wait_match('proName','Announce',500)
+        click('#hold')
+        wait_match('proName','Countdown|Intro',8500)
+        wait_match('proName','Camera|Wide|Center|Left|Right|Custom',10000)
+        click('#reset')
+        print('PASS: opening automation, hold, resume, intro and camera',status(),flush=True)
+        page.set_viewport_size(dict(width=390,height=844))
+        for name in ['live','present','setup','help','settings']:
+            go(name)
+            excess=page.evaluate('document.documentElement.scrollWidth-innerWidth')
+            assert excess<=1,(name,excess)
+            print('mobile overflow', name,excess,flush=True)
+        assert not errors,errors
+        assert not external,external
+        print('PASS: no uncaught exceptions or external network requests')
+    except BaseException:
+        print('state:',status(),'errors:',errors,flush=True)
+        page.screenshot(path='/tmp/check180-failed.png',full_page=True)
+        raise
+    finally:
+        browser.close()

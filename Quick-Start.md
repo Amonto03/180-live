@@ -24,4 +24,16 @@ In the Mac launcher, use the **Camera** menu to reselect a disconnected device. 
 
 Try the offline guide and simulate a request to Anthony and Dominic. Choose a responder on the phone simulator and click **I’m on my way**. For an actual emergency, contact them directly.
 
-**Finish** — In Studio, select **Save rehearsal log** before closing. The log contains session events, not video. Setup and imported media are temporary. Edited rundown items may persist in the same browser.
+## 4. Save a rundown and recover slides
+
+In **180 Present**, press **Save** after editing a cue or slides. Moving or removing a cue saves immediately. Check the status beside **Backups**. Edits in an open dialog are still drafts.
+
+- **Keep a copy** — Select **Backups → Download backup**. Store the dated JSON file privately. It contains all cues, their order, scene names and slide text, including inactive slides. It leaves out video, images, camera settings, sign-in and rehearsal progress.
+- **Undo a change** — Open **Backups → Previous version**. Review the cue list and choose **Replace rundown**. Each change keeps just one earlier version.
+- **Move to another device** — Open **Backups** and select the JSON file. Review its cues, then replace the rundown or choose **Add selected cue** to append one item. The pictures stay as they were until you cue content. Reselect local media in Settings.
+- **If storage fails** — Download the current work immediately. Use **Retry save** after freeing space. If another tab saved changes, keep both backups and reload before combining them. Use one editing tab at a time.
+- **In the Mac launcher** — Use **Copy or paste backup text**. Copy the selected text into a private plain text file. To restore, paste that text and choose **Review pasted text**. Verify this on the actual Mac before relying on it.
+
+Browser storage is specific to a device, browser profile and site. Private browsing, clearing site data or changing the app address may leave you without the saved copy. Anyone with the same browser profile can see the slides.
+
+**Finish** — In Studio, select **Save rehearsal log** before closing. The log contains session events, not video. Setup and imported media are temporary. Keep a backup before closing.

@@ -264,6 +264,15 @@ https://www.thedoorhobbs.com</textarea>
 #present dialog label{display:grid;gap:7px;margin:14px 0;font-size:14px}
 #present :is(textarea,input,select){width:100%;border-radius:8px;border:1px solid #344358;background:#090d13;color:white;padding:10px;line-height:1.5}
 #present textarea{resize:vertical}
+#present #p-storage,#present #p-file-status{color:#72ddb1}
+#present #p-file-error{color:#ffc881}
+#present #p-storage[data-warning],#present #p-file-status[data-warning]{color:#ffc881}
+#present #p-files{max-height:90vh;overflow:auto;overflow-wrap:anywhere}
+#present #p-files>*+*{margin-top:12px}
+#present #p-files hr{border:0;border-top:1px solid var(--pl)}
+#present summary{cursor:pointer;font-size:14px;color:#87c6ff}
+#present #p-excerpt{max-height:130px;overflow:auto;white-space:pre-wrap;background:#090d13;padding:10px;border-radius:8px}
+#present #p-title,#present #p-after{overflow-wrap:anywhere}
 #present [hidden]{display:none!important}
 @media(max-width:900px){
  #present .pshell{grid-template-columns:1.55fr 1fr}
@@ -282,6 +291,7 @@ https://www.thedoorhobbs.com</textarea>
 <div class="pshell">
 <div class="pcol pgroup prun">
 <div class="prow pbetween"><div class="pheading">Concert rundown</div><button id="p-add" aria-label="Add cue">+</button></div>
+<div class="prow"><button id="p-backups">Backups</button><span id="p-storage" class="psmall" role="status"></span></div>
 <div class="plist" id="p-list"></div>
 <div class="pcommands"><button id="p-earlier" aria-label="Move selected cue earlier">↑</button><button id="p-later" aria-label="Move selected cue later">↓</button><button id="p-edit">Edit cue</button></div>
 </div>
@@ -300,11 +310,35 @@ https://www.thedoorhobbs.com</textarea>
 <div class="psmall">Choosing a rundown item opens its controls. Use a slide or cue button to send it. Check Preview in Live before pressing TAKE.</div>
 </div>
 </div>
+<dialog id="p-files" aria-labelledby="p-files-heading">
+ <div class="prow pbetween"><div class="pheading" id="p-files-heading">Rundown backups</div><button id="p-close">Close</button></div>
+ <div id="p-counts"></div>
+ <div class="psmall">A backup contains the cue order, scenes and slide text. Move it between devices yourself. Media files and Live settings stay separate.</div>
+ <div class="prow"><button id="p-download" class="pblue">Download backup</button><button id="p-previous">Previous version</button></div>
+ <div class="psmall" id="p-file-status"></div>
+ <button id="p-retry" hidden>Retry save</button>
+ <hr>
+ <div class="pkicker">Restore from a file</div>
+ <label>180 Present backup · JSON, up to 2 MB<input id="p-import" type="file" accept=".json,application/json"></label>
+ <details id="p-transfer">
+  <summary>Copy or paste backup text</summary>
+  <label>In the Mac launcher, select the backup text and copy it to a plain text file. To restore, paste it here.<textarea id="p-json" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+  <div class="prow"><button id="p-show-json">Select current backup text</button><button id="p-read-json">Review pasted text</button></div>
+ </details>
+ <div id="p-file-error" role="alert"></div>
+ <div id="p-review" hidden>
+  <div id="p-review-title"></div>
+  <label>Review cues<select id="p-options"></select></label>
+  <div class="psmall" id="p-excerpt"></div>
+  <p class="psmall">Replace the rundown or append just the selected cue. Preview, Program and room pictures stay unchanged until you cue content.</p>
+  <div class="prow"><button id="p-replace" class="pblue">Replace rundown</button><button id="p-append">Add selected cue</button></div>
+ </div>
+</dialog>
 <dialog id="p-modal" aria-label="Edit concert rundown"><form id="p-form">
 <div class="pheading" id="p-action"></div>
 <label id="p-name-label">Cue name<input id="p-name" required maxlength="38"></label>
 <label id="p-type-label">Linked scene<select id="p-type"></select></label>
-<label id="p-text-label">Use a blank line between slides. Keep each slide to two lines.<textarea id="p-text" rows="11" maxlength="9000" spellcheck="true"></textarea></label>
+<label id="p-text-label">Use a blank line between slides. Keep each slide to two lines.<textarea id="p-text" rows="11" spellcheck="true"></textarea></label>
 <div class="psmall" role="alert" id="p-error"></div>
 <div class="prow" style="margin-top:16px"><button type="button" id="p-remove">Remove cue</button><div style="flex:1"></div><button type="button" id="p-cancel">Cancel</button><button type="submit" class="pblue">Save</button></div>
 </form></dialog>
@@ -313,13 +347,142 @@ https://www.thedoorhobbs.com</textarea>
  const root=document.getElementById('present'), q=id=>root.querySelector('#p-'+id), el=(tag,cls,txt)=>{const a=document.createElement(tag);a.className=cls;if(txt!==undefined)a.textContent=txt;return a};
  const options={Welcome:'Welcome graphic',Announcements:'Loop announcement graphics.',Countdown:'Use the countdown and introduction selected in Live.',Camera:'Use the current camera framing. The room keeps its own visual.',Slides:'Share a slide.', 'Slides + Cam':'Show a slide with a camera inset online.',Video:'Use the video selected in Live.',Offering:'Show the offering graphic.',Worship:'Display song lyrics.',Standby:'Prepare the standby graphic.',};
  const slidesFor=s=>['Slides','Slides + Cam','Worship'].includes(s);
- const key='180.present.rundown.v1';
- let cues=[['Announcements','Announcements'],['Countdown + Intro','Countdown'],['Band','Camera'],['Testimony','Camera'],['Video','Video'],['Offering','Offering'],['Altar Call','Worship'],['Closing','Standby']].map(([name,s])=>({name,s,slides:s==='Worship'?['We lift our voices\nin this place','Together here\nwith open hands','Lead us onward\ninto morning','Our hearts awake\nin quiet wonder','With every breath\nwe give thanks','In every season\nwe will sing']:[]}));
- try{const stored=JSON.parse(localStorage.getItem(key));if(Array.isArray(stored)&&stored.length&&stored.every(a=>a&&Object.hasOwn(options,a.s)&&typeof a.name==='string'&&Array.isArray(a.slides)&&a.slides.every(t=>typeof t==='string')&&(!slidesFor(a.s)||a.slides.length)))cues=stored}catch{}
+ // One write keeps the working rundown and its rollback copy together.
+// Only content crosses this boundary. Never restore rehearsal or output state.
+function openRundown(sample, scenes, slidesFor, showStatus) {
+  const key = '180.present.rundown.v2'
+  const legacy = '180.present.rundown.v1'
+  const maxBytes = 2 * 1024 * 1024
+  const encode = cues => JSON.stringify({format:'180-present', version:1, cues})
+  const size = text => new TextEncoder().encode(text).length
+  const validText = s => typeof s === 'string' && s.trim() && !/[\x00-\x08\x0b-\x1f\x7f]/.test(s)
+
+  function validate(input) {
+    if (!Array.isArray(input) || !input.length || input.length > 500)
+      throw Error('A rundown needs 1 to 500 cues.')
+    const cues = input.map((cue, i) => {
+      const {name, s, slides} = cue || {}
+      if (!validText(name) || name.length > 38 || name.includes('\n') ||
+          typeof s !== 'string' || !Object.hasOwn(scenes, s) || !Array.isArray(slides))
+        throw Error('Check the name, scene and slides for cue '+(i+1)+'.')
+      if ((slidesFor(s) && !slides.length) || slides.some(t =>
+          !validText(t) || t.split('\n').some(line => !line.trim()) || t.split('\n').length > 2) ||
+          slides.join('\n\n').length > 9000)
+        throw Error('Check cue '+(i+1)+'. Use one or two lines per slide and up to 9,000 characters per cue.')
+      return {name, s, slides:[...slides]}
+    })
+    if (size(encode(cues)) > maxBytes) throw Error('This rundown exceeds 2 MB. Split it into smaller files.')
+    return cues
+  }
+
+  function decode(text) {
+    if (size(text) > maxBytes) throw Error('Choose a backup up to 2 MB.')
+    let data
+    try { data = JSON.parse(text) }
+    catch { throw Error('Cannot read this backup. Choose a valid 180 Present JSON file.') }
+    if (Array.isArray(data)) return validate(data)
+    if (data?.format !== '180-present' || data.version !== 1)
+      throw Error('Unrecognized backup or version. Choose a version 1 backup from 180 Present.')
+    return validate(data.cues)
+  }
+
+  let current = sample, previous = null, original, dirty = false, problem = ''
+  function status(message, issue = '') {
+    problem = issue
+    showStatus(message, issue)
+  }
+  function read() {
+    const value = localStorage.getItem(key)
+    return value === null ? {v:1, raw:localStorage.getItem(legacy)} : {v:2, raw:value}
+  }
+  function unchanged(snapshot) {
+    return original && original.v === snapshot.v && original.raw === snapshot.raw
+  }
+  function conflict() {
+    status('Another tab changed the saved rundown. Download your copy before reloading.', 'conflict')
+  }
+  function unavailable() {
+    status('Session only. Download a backup before closing this tab.', 'retry')
+  }
+  function load() {
+    try { original = read() } catch { unavailable(); return }
+    if (original.raw === null) {
+      status('Sample rundown · edits autosave here')
+      return
+    }
+    try {
+      if (original.v === 1) current = validate(JSON.parse(original.raw))
+      else {
+        const snapshot = JSON.parse(original.raw)
+        if (snapshot?.version !== 2) throw Error()
+        if (snapshot.previous !== null) {
+          try { previous = validate(snapshot.previous) } catch { /* current can still be valid */ }
+        }
+        current = validate(snapshot.current)
+      }
+      status('Restored from this browser')
+    } catch {
+      const recovered = previous
+      current = recovered || sample
+      previous = null
+      status((recovered ? 'Opened the previous version.' : 'Showing sample cues.')+
+        ' Saved data is unreadable. Autosave paused.', 'repair')
+    }
+  }
+
+  function persist(repair = false) {
+    if (problem === 'repair' && !repair) return
+    try {
+      const snapshot = read()
+      // Storage can become available after an initial read failure.
+      if (!original && snapshot.raw === null) original = snapshot
+      if (!unchanged(snapshot)) { conflict(); return }
+      const raw = JSON.stringify({version:2, current, previous})
+      localStorage.setItem(key, raw)
+      original = {v:2, raw}
+      dirty = false
+      status('Saved in this browser')
+    } catch { unavailable() }
+  }
+
+  load()
+  window.addEventListener('storage', event => {
+    if (event.key !== null && event.key !== key && event.key !== legacy) return
+    try { if (!unchanged(read())) conflict() } catch { unavailable() }
+  })
+  window.addEventListener('beforeunload', event => {
+    if (dirty) { event.preventDefault(); event.returnValue = true }
+  })
+  return {
+    get current() { return current },
+    get previous() { return previous },
+    get problem() { return problem },
+    save(input) {
+      const next = validate(input)
+      if (encode(next) === encode(current)) return
+      previous = current
+      current = next
+      dirty = true
+      persist()
+    },
+    retry: () => persist(true),
+    encode, decode, maxBytes
+  }
+}
+
+ const sample=[['Announcements','Announcements'],['Countdown + Intro','Countdown'],['Band','Camera'],['Testimony','Camera'],['Video','Video'],['Offering','Offering'],['Altar Call','Worship'],['Closing','Standby']].map(([name,s])=>({name,s,slides:s==='Worship'?['We lift our voices\nin this place','Together here\nwith open hands','Lead us onward\ninto morning','Our hearts awake\nin quiet wonder','With every breath\nwe give thanks','In every season\nwe will sing']:[]}));
+ const store=openRundown(sample,options,slidesFor,(message,issue)=>{
+   for(const id of ['storage','file-status']){
+     q(id).textContent=message
+     q(id).toggleAttribute('data-warning',!!issue)
+   }
+   q('retry').hidden=!['retry','repair'].includes(issue)
+   q('retry').textContent=issue==='repair'?'Replace unreadable data':'Retry save'
+ })
+ let cues=store.current
  let index=Math.max(0,cues.findIndex(a=>a.s==='Worship')),current=-1,editIndex;
  const item=()=>cues[index];
  const msg=s=>q('msg').textContent=s;
- const save=()=>{try{localStorage.setItem(key,JSON.stringify(cues))}catch{msg('Changes are available in this session only.')}};
  const choose=(i,label)=>{index=i;current=-1;render();msg(label||'Ready to cue. Check the output previews after each change.')};
  function send(n){
    const a=item();if(!window.studio){msg('Studio link unavailable.');return}
@@ -353,7 +516,107 @@ https://www.thedoorhobbs.com</textarea>
  q('next').onclick=()=>send(current+1);q('prev').onclick=()=>send(current-1);
  q('clear').onclick=()=>{window.studio?.lyrics('');current=-1;drawSelection();msg('Text cleared. Select any slide to show it again.')};
  q('advance').onclick=()=>{if(index+1<cues.length)choose(index+1)};
- for(const [id,d] of [['earlier',-1],['later',1]])q(id).onclick=()=>{const j=index+d;if(cues[j]){[cues[index],cues[j]]=[cues[j],cues[index]];index=j;render();save()}};
+ function change(next, selection, label, errorId) {
+   try { store.save(next) }
+   catch (error) { q(errorId).textContent=error.message; return false }
+   cues=store.current
+   choose(selection,label)
+   return true
+ }
+ for(const [id,d] of [['earlier',-1],['later',1]])q(id).onclick=()=>{
+   const j=index+d
+   if(!cues[j])return
+   const next=[...cues]
+   next.splice(j,0,...next.splice(index,1))
+   change(next,j,'Cue moved.','msg')
+ }
+ const files=q('files')
+ let review=null, request=0
+ const counts=list=>{
+   const total=list.reduce((n,a)=>n+a.slides.length,0)
+   return list.length+' cue'+(list.length===1?'':'s')+' · '+total+' slide'+(total===1?'':'s')
+ }
+ function clearReview() {
+   request++
+   review=null
+   q('file-error').textContent=''
+   q('review').hidden=true
+ }
+ q('backups').onclick=()=>{
+   clearReview()
+   q('counts').textContent=counts(cues)
+   q('previous').disabled=!store.previous
+   q('transfer').open=false
+   files.showModal()
+ }
+ files.onclose=()=>{clearReview();q('json').value='';q('import').value=''}
+ q('close').onclick=()=>files.close()
+ q('download').onclick=()=>{
+   const url=URL.createObjectURL(new Blob([store.encode(cues)],{type:'application/json'}))
+   const link=el('a')
+   link.href=url
+   link.download='180-Present-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json'
+   files.append(link)
+   link.click()
+   link.remove()
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ q('retry').onclick=()=>{
+   if(store.problem==='repair'&&!confirm('Replace unreadable browser data with the current rundown?'))return
+   store.retry()
+ }
+ q('show-json').onclick=()=>{
+   clearReview()
+   q('json').value=store.encode(cues)
+   q('json').focus()
+   q('json').select()
+ }
+ q('json').oninput=clearReview
+ q('options').onchange=()=>{
+   const cue=review[q('options').selectedIndex]
+   const text=cue.slides.join('\n\n')
+   q('excerpt').textContent=slidesFor(cue.s)?text:options[cue.s]+(text?'\n\nInactive slides saved with this cue\n'+text:'')
+ }
+ function inspect(list,source) {
+   review=list
+   q('review-title').textContent=source+' · '+counts(list)
+   q('options').replaceChildren(...list.map((a,i)=>new Option((i+1)+' · '+a.name+' / '+a.s,i)))
+   q('options').onchange()
+   q('review').hidden=false
+   q('review').scrollIntoView({block:'nearest'})
+ }
+ q('previous').onclick=()=>{
+   clearReview()
+   inspect(store.previous,'Previous version')
+ }
+ q('read-json').onclick=()=>{
+   clearReview()
+   try { inspect(store.decode(q('json').value),'Pasted backup') }
+   catch (error) { q('file-error').textContent=error.message }
+ }
+ q('import').onchange=async e=>{
+   clearReview()
+   const file=e.target.files[0],token=request
+   if(!file)return
+   e.target.value=''
+   try {
+     if(file.size>store.maxBytes)throw Error('Choose a backup up to 2 MB.')
+     const buffer=await file.arrayBuffer()
+     if(token!==request)return
+     inspect(store.decode(new TextDecoder('utf-8',{fatal:true}).decode(buffer)),file.name)
+   } catch (error) {
+     if(token===request)q('file-error').textContent=error.message
+   }
+ }
+ q('replace').onclick=()=>{
+   if(!review||!confirm('Replace all '+cues.length+' current cues? The current rundown becomes the previous version.'))return
+   if(change(review,0,'Rundown restored. Select a cue when ready.','file-error'))files.close()
+ }
+ q('append').onclick=()=>{
+   if(!review)return
+   const next=[...cues,review[q('options').selectedIndex]]
+   if(change(next,cues.length,'Cue added. Check its slides before cueing.','file-error'))files.close()
+ }
  for(const s in options)q('type').append(new Option(s,s));
  const typeChange=()=>{q('text-label').hidden=!slidesFor(q('type').value)};
  q('type').onchange=typeChange;
@@ -364,12 +627,17 @@ https://www.thedoorhobbs.com</textarea>
    q('name-label').hidden=q('type-label').hidden=m==='slides';q('name').value=m==='add'?'':item().name;q('type').value=m==='add'?'Slides':item().s;
    q('text').value=m==='add'?'':item().slides.join('\n\n');q('error').textContent='';q('remove').hidden=m!=='edit'||cues.length===1;q('remove').textContent='Remove cue';typeChange();q('modal').showModal();
  };
- q('remove').onclick=()=>{if(q('remove').textContent!=='Confirm removal'){q('remove').textContent='Confirm removal';return}cues.splice(editIndex,1);q('modal').close();choose(Math.min(editIndex,cues.length-1));save()};
+ q('remove').onclick=()=>{
+   if(q('remove').textContent!=='Confirm removal'){q('remove').textContent='Confirm removal';return}
+   const next=cues.filter((_,i)=>i!==editIndex)
+   if(change(next,Math.min(editIndex,next.length-1),'Cue removed.','error'))q('modal').close()};
  q('cancel').onclick=()=>q('modal').close();
  q('form').onsubmit=e=>{
   e.preventDefault();const name=q('name').value.trim(),s=q('type').value,slides=q('text').value.trim().split(/\n[ \t]*\n+/).map(a=>a.trim()).filter(Boolean);
   if(!name||slidesFor(s)&&(!slides.length||slides.some(l=>l.split('\n').length>2))){q('error').textContent='Give the cue a name and add slides of one or two lines each.';return}
-  cues[editIndex]={name,s,slides};q('modal').close();choose(editIndex,'Saved. Cue the item when ready.');save();
+  const next=[...cues]
+  next[editIndex]={name,s,slides}
+  if(change(next,editIndex,'Cue updated. Select a slide or cue to show it.','error'))q('modal').close()
  };
  window.presentCue=s=>{if(item().s===s)return;const i=cues.findIndex(a=>a.s===s);if(i>=0)choose(i,'Selected from 180 Live.')};
  function draw(){

@@ -225,7 +225,12 @@ def run(pw, profile):
         accept(page, '#p-replace')
         assert stored(page)['current'] == original
         assert pictures(page) == before
-        expect(loc('#p-camera')).to_contain_text('TAKE')
+        # The recovered sample is labeled separately from a real camera.
+        # Restoring a rundown must leave it waiting for explicit approval.
+        expect(loc('#p-camera')).to_contain_text('stage photo')
+        expect(loc('#proName')).to_have_text('Standby')
+        expect(loc('#recButton')).to_have_text('Take stage photo')
+        assert not loc('#recButton').evaluate('button => button.hidden')
         print('PASS: bad files, cancel and restore preserve outputs and camera approval')
 
         page.set_viewport_size({'width': 390, 'height': 844})

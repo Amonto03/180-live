@@ -1,5 +1,7 @@
 # 180 Live
 
+[Start a new Codex project with the handoff and first task](180-Live-Handoff.md)
+
 A private rehearsal tool for the ONE80 media team. One volunteer can practice switching camera shots, cueing 180 Present slides and running a Saturday concert from a desktop browser.
 
 **Off air only.** This prototype simulates the program, room screens, recording, soundboard meter, device failures and phone alerts. The browser version does not capture a live camera, control hardware, start a YouTube broadcast, save a show or message anyone. The optional Mac launcher adds a consent-based camera preview only. Keep the existing production setup for real events.

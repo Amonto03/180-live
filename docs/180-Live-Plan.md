@@ -2,7 +2,7 @@
 
 December 29, 2026 • Planning checkpoint • Resume at question 61
 
-**Planning only.** No software has been built or installed. The V2 dashboard image in the original conversation is a concept. This snapshot records the church’s decisions and flags proposals separately. Update it when decisions change.
+**Historical planning snapshot.** Development has since begun. See [STATUS.md](STATUS.md) for the working rehearsal prototype and outstanding tests. Concepts and proposed production features below are design goals.
 
 ## Purpose and boundaries
 
@@ -126,7 +126,7 @@ After opening, use operator cues for songs, live testimonies, videos and the exi
 
 **Question 61 — Should leaving Rehearsal Mode require an administrator PIN, or may a signed-in operator return to the normal pre-service checklist independently?**
 
-Continue one question at a time. Keep planning until Anthony explicitly asks to build.
+Development of the rehearsal prototype is underway. Ask one operational question at a time when needed. Also decide whether individual accounts may be restricted to rehearsal. Both policies remain open.
 
 ### Remaining planning priorities
 

@@ -1,6 +1,6 @@
 (()=>{
 'use strict'
-const $=id=>document.getElementById(id),txt=(id,s)=>$(id).textContent=s,click=(id,fn)=>$(id).onclick=fn
+const $=id=>document.getElementById(id),txt=(id,s)=>{const el=$(id);if(el.textContent!==s)el.textContent=s},click=(id,fn)=>$(id).onclick=fn
 const list=['Announcements','Countdown','Camera','Slides','Slides + Cam','Video','Worship','Standby']
 const paths=['M3 9H8L20 4V20L8 15H3ZM6 16L8 21H11L10 16','M10 2H14M12 7V13L15 15M21 13A9 9 0 1 1 3 13A9 9 0 1 1 21 13','M2 6H15V18H2ZM15 10L22 6V18L15 14','M2 4H22V17H2ZM8 21H16M12 17V21','M3 5H21V19H3ZM13 12H19V17H13Z','M4 3H20V21H4ZM10 8L16 12L10 16Z','M9 17V5L20 3V15M9 17A3 3 0 1 1 3 17A3 3 0 1 1 9 17M20 15A3 3 0 1 1 14 15A3 3 0 1 1 20 15','M7 5V19M17 5V19']
 const sample=new Image();sample.src='data:image/jpeg;base64,__PHOTO__'
@@ -9,17 +9,18 @@ stored.width=960;stored.height=540
 const orig=[[1,.5,.5],[1.86,.46,.15],[1.9,0,.43],[1.92,1,.43],[1.5,.51,.35]],frames=orig.map(a=>a.slice()),labels=['Wide','Center','Left','Right','Custom']
 const rules={},presetBtns=[],sceneBtns=[]
 let pending='We lift our voices\nin this place',lyric=pending,roomText=pending,liveText=pending
-let time=0,phase='idle',paused=false,elapsed=0,record=true,sim=false,recover=false,failed=new Set(),last=performance.now(),fromPresent=false,history=[],toastId
+let time=0,phase='idle',paused=false,elapsed=0,recover=false,failed=new Set(),last=performance.now(),fromPresent=false,history=[],toastId
 const media={},loading={},invalid={}
 const clipKey=scene=>scene==='Countdown'?'intro':scene==='Video'?'video':null
-let playing=null,playbackWarning=null
+let playing=null,playbackWarning=null,scheduledAt=null,lockedClock=false
 const isCam=s=>['Worship','Camera','Slides + Cam'].includes(s)
 // Keep physical availability independent of the Help simulator.
 let source='sample'
 const unavailable=()=>failed.has('camera')||source==='waiting'||source==='lost'
 function cameraNotice(){
+ if(browserLost)return 'Camera unavailable · reconnect in Inputs or select the stage photo'
  if(source==='lost')return 'Camera lost · reconnect and select it in the Mac Camera menu, or choose Use Sample'
- if(source==='waiting')return 'Waiting for a picture from the Mac camera'
+ if(source==='waiting')return nativeSelected?'Waiting for a picture from the Mac camera':'Waiting for a picture from the camera'
  if(failed.has('camera'))return 'Camera loss simulated · restore in Help'
  if(!recover)return ''
  return isCam(preview)?'Check the picture in Studio Preview before TAKE':'Camera ready · select Camera in Studio and verify before TAKE'
@@ -41,7 +42,7 @@ function log(s){history.unshift(new Date().toLocaleTimeString()+'  '+s);let li=d
 function toast(s){txt('toast',s);$('toast').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('toast').hidden=true,3000)}
 function go(id){page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===id));window.scrollTo(0,0);if(id==='live')render()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))
-function drawImage(ctx,img,z=1,a=.5,b=.5){let w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight;if(!w||!h)return;let sw=Math.min(w,h*16/9)/z,sh=sw*9/16;ctx.drawImage(img,(w-sw)*a,(h-sh)*b,sw,sh,0,0,960,540)}
+function drawImage(ctx,img,z=1,a=.5,b=.5){let w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight;if(!w||!h||img.readyState<2)return;let sw=Math.min(w,h*16/9)/z,sh=sw*9/16;ctx.drawImage(img,(w-sw)*a,(h-sh)*b,sw,sh,0,0,960,540)}
 function draw(canvas,mode,idx){
  let scene=mode==='room'?room:mode==='program'?program:mode==='preview'?preview:'Camera',n=idx??(mode==='preview'?pShot:shot)
  let ctx=canvas.getContext('2d');ctx.setTransform(canvas.width/960,0,0,canvas.height/540,0,0)
@@ -65,12 +66,12 @@ function draw(canvas,mode,idx){
   if(loading[key]||invalid[key])words(loading[key]?'LOADING CLIP':'CHECK CLIP IN SETTINGS',290)
   else if(vid&&vid.readyState>=2)drawImage(ctx,vid)
   else if(vid)words('WAITING FOR VIDEO',290)
-  else if(scene==='Countdown'){let e=mode==='preview'?0:elapsed;words('ONE80   /   SATURDAY NIGHT',162,30,'#89ccff');words(e>=300?'BAND INTRO':duration(300-e),345,e>=300?88:162);words('REHEARSAL',440,22)}
+  else if(scene==='Countdown'){let e=mode==='preview'?0:elapsed;words('ONE80   /   SATURDAY NIGHT',162,30,'#89ccff');words(e>=300?'BAND INTRO':duration(300-e),345,e>=300?88:162);words('ONE80',440,22)}
   else{words('Video break',277,78);words('Load a local video in Settings',344,32)}
  }else{
   if(scene==='Announcements'){drawImage(ctx,sample);rect(0,0,960,540,'#001536a8')}
   words('ONE80',275,138,'white',480,'italic 1000');rect(337,303,286,7,'#00a8ff')
-  words(scene==='Announcements'?(Math.floor((sim?time:performance.now()/1000)/7)%2?'THE DOOR  •  HOBBS, NM':'SATURDAYS   /   7 PM'):scene==='Welcome'?'WELCOME':'',380,36)
+  words(scene==='Announcements'?(Math.floor((performance.now()/1000)/7)%2?'THE DOOR  •  HOBBS, NM':'SATURDAYS   /   7 PM'):scene==='Welcome'?'WELCOME':'',380,36)
  }
  if(mode==='program'&&performance.now()-fadeStart<500){ctx.globalAlpha=1-Math.max(0,performance.now()-fadeStart)/500;ctx.drawImage(stored,0,0);ctx.globalAlpha=1}
 }
@@ -130,12 +131,12 @@ function take(force=false){
  if(isCam(preview)&&(unavailable()||(force&&recover))){toast(cameraNotice());return}
  const key=clipKey(preview)
  if(key&&(loading[key]||invalid[key])){
-  if(force){phase='manual';paused=false}
+  if(force){phase='manual';scheduledAt=null;paused=false}
   warnPlayback(preview,'was not started')
   return
  }
- if(!force&&['armed','ads','intro'].includes(phase)){if(!confirm('Override the automatic opening and take Preview now?'))return;phase='manual';paused=false}
- if(transition){render();stored.getContext('2d').drawImage($('prog'),0,0);fadeStart=performance.now()}else fadeStart=-10000
+ if(!force&&['armed','ads','intro'].includes(phase)){if(!confirm('Override the automatic opening and take Preview now?'))return;phase='manual';scheduledAt=null;paused=false}
+ if(transition){draw(stored,'program');fadeStart=performance.now()}else fadeStart=-10000
  let old=program,oldText=liveText;[program,preview]=[preview,program]
  if(isCam(program)){[shot,pShot]=[pShot,shot];recover=false}else if(isCam(old)){pShot=shot}
  liveText=pending
@@ -162,10 +163,13 @@ function refresh(){
  const warnings=[playbackNotice(),cameraNotice(),failed.has('audio')&&'No soundboard signal',failed.has('internet')&&'Network down · retrying in simulation',window.acknowledged?.()].filter(Boolean)
  $('banner').hidden=!warnings.length
  txt('banner',warnings.join('   /   '))
- txt('audioStatus',failed.has('audio')?'No signal':'Simulated');render()
+ render()
 }
 function render(){
- if(page!=='live')return
+ if(page!=='live'){
+  if(recording.active)draw($('prog'),'program')
+  return
+ }
  draw($('prev'),'preview');draw($('prog'),'program');draw($('smallRoom'),'room')
  if(!$('presets').hidden)presetBtns.forEach((b,i)=>draw(b.firstChild,'preset',i))
 }
@@ -194,7 +198,8 @@ function fault(k){
  log('Simulated loss · '+k);window.notifyTeam?.({camera:'Camera disconnected',internet:'Internet disconnected',audio:'No livestream audio'}[k]);refresh()
 }
 function reset(){
- phase='idle';paused=false;sim=false;time=0;elapsed=0
+ scheduledAt=null;lockedClock=false;$('rate').disabled=false
+ phase='idle';paused=false;time=0;elapsed=0
  failed.delete('internet');failed.delete('audio')
  preview='Camera';program=unavailable()||recover?'Standby':'Camera';room='Standby';shot=0;pShot=1;fromPresent=false;fadeStart=-10000;pending=lyric;txt('eventName',name);$('presets').hidden=false
  stopClip()
@@ -202,7 +207,39 @@ function reset(){
  for(const v of [media.intro,media.video])if(v&&!v.error)v.currentTime=0
  document.querySelector('[data-hp=clear]')?.click();refresh()
 }
-function arm(opts){reset();go('live');record=opts.record;txt('eventName',opts.title);phase='armed';time=-60;log('Opening armed · '+opts.name);last=performance.now();tick()}
+const hobbsClock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit',second:'2-digit'})
+// Hobbs observes Mountain Time. Resolve the actual offset on the show date.
+function openingTime(date){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return NaN
+ const day=Date.parse(date+'T00:00:00Z')
+ if(!Number.isFinite(day)||new Date(day).toISOString().slice(0,10)!==date)return NaN
+ for(const offset of [6,7]){
+  const start=day+((18+offset)*60+50)*60000
+  if(hobbsClock.formatToParts(start).some(p=>p.type==='hour'&&p.value==='6'))return start
+ }
+ return NaN
+}
+function arm(opts){
+ const start=opts.scheduled?openingTime(opts.showDate):null
+ if(opts.scheduled&&!(start>Date.now())){toast('Choose a future show date or start announcements now.');return false}
+ if(phase!=='idle'&&!confirm('Replace the active opening?'))return false
+ reset()
+ lockedClock=!opts.training&&!opts.quick
+ $('rate').disabled=lockedClock
+ if(lockedClock)$('rate').value='1'
+ if(opts.training)$('rate').value='60'
+ scheduledAt=start
+ txt('eventName',opts.title)
+ phase='armed'
+ program='Standby'
+ pick('Announcements')
+ time=start?(start-Date.now())/-1000:lockedClock?0:-60
+ log('Opening armed · '+opts.name+(start?' · '+opts.showDate+' 6:50 PM Hobbs':''))
+ go('live')
+ last=performance.now()
+ tick()
+ return true
+}
 function startIntro(){pick('Countdown');take(true)}
 function onEnd(){
  phase='manual'
@@ -216,27 +253,30 @@ function onEnd(){
 }
 function tick(){
  let now=performance.now(),dt=Math.min((now-last)/1000,1);last=now;let delta=dt*+$('rate').value
- if(phase!=='idle')time+=delta
- if(!paused&&phase==='armed'&&time>=0){sim=true;phase='ads';pick('Announcements');take(true);pick('Countdown')}
+ if(phase==='armed'&&scheduledAt)time=(Date.now()-scheduledAt)/1000
+ else if(phase!=='idle'&&!paused)time+=delta
+ if(!paused&&phase==='armed'&&time>=0){time=0;scheduledAt=null;phase='ads';pick('Announcements');take(true);pick('Countdown')}
  if(!paused&&phase==='ads'&&time>=300)startIntro()
  if(playing)checkClip(now)
  else if(phase==='intro'&&!media.intro){elapsed+=delta;if(elapsed>=330)onEnd()}
- let mins=410+Math.floor(time/60)
- txt('lclock',phase==='idle'?'Local practice':Math.floor(mins/60)%12+':'+String(mins%60).padStart(2,'0')+':'+String(Math.floor(time+3600)%60).padStart(2,'0')+' PM  ·  SIM')
- txt('lstatus',sim?(failed.has('internet')?'Retrying · ':'Stream simulated · ')+(record?'REC simulated':'REC disabled'):'No public output')
+ const speed=+$('rate').value
+ txt('lclock',hobbsClock.format(new Date())+' · Hobbs')
+ txt('lstatus',scheduledAt?'Scheduled · 6:50 PM Hobbs':phase==='idle'?'Local production':speed>1?'Practice · '+speed+'×':'Local · real time')
  $('hold').disabled=!['armed','ads'].includes(phase);txt('hold',paused?'▶ Resume':'Ⅱ Hold')
- txt('phase',paused?'Opening held':({idle:'Saturday opening',armed:'Opening armed',ads:'Announcement loop',intro:'Countdown + intro',manual:'Manual controls'})[phase])
- txt('phaseInfo',paused?'Press Resume when ready.':({idle:'6:50 announcements · 6:55 countdown + intro',armed:'Announcements in '+duration(-time),ads:'Countdown in '+duration(300-time),intro:(unavailable()||recover?'Standby in ':'Camera in ')+duration((media.intro?.duration||330)-elapsed)+(media.intro?' · media plays at 1×':''),manual:'Select a scene and press TAKE.'})[phase])
- txt('quick',phase==='idle'?'Try opening':'End practice')
- $('level').style.width=(failed.has('audio')?100:28+Math.sin(now/170)*7+Math.random()*8)+'%'
+ txt('phase',paused?'Opening held':({idle:'Opening',armed:'Opening armed',ads:'Announcement loop',intro:'Countdown + intro',manual:'Manual controls'})[phase])
+ txt('phaseInfo',paused?'Press Resume when ready.':({idle:'6:50 announcements · 6:55 countdown + intro',armed:scheduledAt?'Announcements · '+new Date(scheduledAt).toLocaleDateString('en-US',{timeZone:'America/Denver'})+' · 6:50 PM Hobbs':'Announcements in '+duration(-time),ads:'Countdown in '+duration(300-time),intro:(unavailable()||recover?'Standby in ':'Camera in ')+duration((media.intro?.duration||330)-elapsed)+(media.intro?' · media plays at 1×':''),manual:'Select a scene and press TAKE.'})[phase])
+ txt('quick',phase==='idle'?'Run opening':'End opening')
+ meter()
+ recording.update()
+ drawOutputs()
  if(page==='settings')draw($('cropView'),'preset',+$('framing').value)
  render()
 }
 click('hold',()=>{paused=!paused;log(paused?'Hold':'Resume');if(!paused&&phase==='ads')startIntro();if(!paused&&phase==='armed')time=Math.min(0,time)})
-click('quick',()=>{if(phase==='idle')arm({title:name,record:true,name:'Quick practice'});else{log('Ended practice');reset()}})
+click('quick',()=>{if(phase==='idle')arm({title:name,quick:true,name:'Studio'});else{log('Ended opening');reset()}})
 click('reset',()=>{reset();log('Studio reset')});click('take',()=>take());click('recButton',()=>take())
 for(let s of ['cut','fade'])click(s,()=>{transition=s==='fade';$('cut').classList.toggle('sel',!transition);$('fade').classList.toggle('sel',transition)})
-click('test',()=>go('help'));click('begin',()=>go('setup'));click('notify',()=>{go('help');window.notifyTeam('Operator needs assistance')})
+click('begin',()=>go('setup'))
 window.addEventListener('teamack',e=>{if(e.detail)log(e.detail);refresh()})
 window.addEventListener('teamalert',e=>log('Practice alert · '+e.detail))
 click('export',()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([history.slice().reverse().join('\n')],{type:'text/plain'}));a.download='180-Rehearsal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)})
@@ -311,6 +351,12 @@ click('defaultMedia',()=>{
  toast('Sample media restored')
 })
 window.receiveCamera=(data,state='sample')=>{
+ if(!data){
+  releaseInput('video')
+  nativeSelected=state!=='sample'
+  browserLost=false
+  txt('cameraStatus',nativeSelected?'Mac camera':'Stage photo')
+ }
  const token=++camVersion
  if(!data){
   const previous=source
@@ -346,7 +392,10 @@ window.receiveCamera=(data,state='sample')=>{
  }
  image.src=data
 }
-window.studio={go,draw,arm,fault,cameraNotice,lyrics(s){
+/*__DEVICES__*/
+/*__RECORDING__*/
+const recording=createRecorder()
+window.studio={go,draw,arm,fault,cameraNotice,openOutput,roomState:()=>({scene:room,text:roomText}),lyrics(s){
  lyric=s
  if(!s){roomText='';if(rules[preview]?.[1])pending='';if(rules[program]?.[1])liveText=''}
 },cue(s){
@@ -367,5 +416,35 @@ window.studio={go,draw,arm,fault,cameraNotice,lyrics(s){
  log('Present · '+s)
  return result
 }}
-log('Rehearsal started · no external outputs');go('live');refresh();setInterval(tick,65)
+function showHeading(){
+ name=window.setupDraft?.().title||'ONE80 Saturday Night'
+ if(phase==='idle')txt('eventName',name)
+}
+window.addEventListener('draftchange',showHeading)
+showHeading()
+const preferences='180.live.switcher.v1'
+function saveSettings(){
+ try{localStorage.setItem(preferences,JSON.stringify({rules,frames,transition}))}
+ catch{toast('Settings apply to this tab only. Browser storage unavailable.')}
+}
+try{
+ const saved=JSON.parse(localStorage.getItem(preferences))
+ if(saved){
+  saved.frames?.forEach((f,i)=>{
+   if(frames[i]&&Array.isArray(f)&&f.length===3&&f.every((v,j)=>Number.isFinite(v)&&v>=(j?0:1)&&v<=(j?1:2)))frames[i]=f
+  })
+  sliders()
+  for(const row of [...$('links').rows].slice(1)){
+   const scene=row.cells[0].textContent
+   row.querySelectorAll('input').forEach((input,i)=>{
+    const value=saved.rules?.[scene]?.[i]
+    if(typeof value==='boolean')input.checked=rules[scene][i]=value
+   })
+  }
+  if(saved.transition===true)$('fade').click()
+ }
+}catch{toast('Could not load switcher settings. Check framing and scene links.')}
+for(const id of ['links','zoom','pan','tilt'])$(id).addEventListener('change',saveSettings)
+for(const id of ['original','cut','fade'])$(id).addEventListener('click',saveSettings)
+log('Local production ready · off air');go('live');refresh();tick();setInterval(tick,40)
 })()

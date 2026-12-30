@@ -19,7 +19,7 @@ async function request(method = 'GET', path = '/') {
   assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
   assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow, noarchive');
-  assert.equal(res.headers.get('Permissions-Policy'), 'camera=(), microphone=(), geolocation=()');
+  assert.equal(res.headers.get('Permissions-Policy'), 'camera=(self), microphone=(self), geolocation=()');
   assert.equal(res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; connect-src 'none'");
   return res;
 }
@@ -60,9 +60,9 @@ test('only GET and HEAD are allowed at the root', async () => {
 test('build contains the complete offline rehearsal with valid inline JavaScript', async () => {
   const { Script } = await import('node:vm');
   const html = page.toString();
-  assert.match(html, /REHEARSAL · OFF AIR/);
+  assert.match(html, /LOCAL · OFF AIR/);
   assert.match(html, /connect-src 'none'/);
-  assert.doesNotMatch(html, /__PHOTO__|__RUNDOWN__/);
+  assert.doesNotMatch(html, /__PHOTO__|__RUNDOWN__|__DEVICES__|__RECORDING__/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length >= 4);
   for (const [, source] of scripts) new Script(source);

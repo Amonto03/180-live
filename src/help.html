@@ -56,7 +56,7 @@
    </div>
    <div class="hp-card hp-faults">
     <div class="hp-up">Practice a failure</div>
-    <div class="hp-muted" style="margin:5px 0 12px">Choose a fault, then check Preview and Program in Live.</div>
+    <div class="hp-muted" style="margin:5px 0 12px">Camera loss changes Program, including open output windows and recordings. Run drills between shows.</div>
     <div class="hp-row">
      <button data-fault="camera" type="button">Camera loss</button>
      <button data-fault="internet" type="button">Internet outage</button>
@@ -87,7 +87,7 @@
  const root=document.getElementById('help'),el=k=>root.querySelector('#hp-'+k),btn=k=>root.querySelector('[data-hp="'+k+'"]');
  const guide={
  audio:['No livestream audio',
- ['Is the soundboard meter moving?', 'Look at the Soundboard meter in Live during a spoken line or a song. The rehearsal meter is simulated.',2,3],
+ ['Is the soundboard meter moving?', 'Connect the intended audio source under Studio → Inputs. Look for movement on the Audio meter during speech or music. Speaker monitoring stays off.',2,3],
  ['Can you hear the mix on a separate monitor?', 'Have Dominic listen to the returning feed on a separate device with headphones. Keep the Mac headphone output dedicated to the soundboard to avoid a feedback loop.',0,4],
  ['Is the ATEM SDI connected to the Mac?', 'Check the USB-C connection at both ends without disturbing the room screens. Ask Dominic before touching the soundboard.',4,5],
  ['Can Dominic confirm the broadcast output is active?', 'Ask him to check the feed to the ATEM, including playback. Do not turn up the entire house mix. Is the stream audible now?',0,-1],
@@ -98,7 +98,7 @@
  ['Is the echo gone on the remote feed?', 'Keep the return out of the Mac headphone output. Mute nearby stream players and listen again after the stream delay.',0,-1],
  ['Did removing the duplicate resolve it?', 'Have the technician isolate the duplicate source. Leave the board return in place.',0,-1]],
  camera:['Camera disconnected',
- ['Is the camera visible in Preview?', 'Leave the holding graphic on air until the camera is stable. In practice, use Restore inputs to simulate reconnection.',3,2],
+ ['Is the camera visible in Preview?', 'Keep Program on Standby. Reconnect the camera under Studio → Inputs. Restore inputs only clears practice faults.',3,2],
  ['Has the camera returned to Preview?', 'Check the phone’s power and wired video connection. Keep the tripod fixed and wait for reconnection.',3,-1],
  ['Is the shot steady and framed correctly?', 'Watch Preview for several seconds and confirm the performer is in focus.',4,-1],
  ['Does Program now show the intended shot?', 'Use TAKE CAMERA LIVE or TAKE only when the recovered shot is ready. Confirm audio is still present.',0,-1]],
@@ -108,10 +108,10 @@
  ['Did the original broadcast reconnect?', 'Allow retries. Never create a second public broadcast without operator approval. In rehearsal, check the simulated status only.',0,-1]],
  displays:['Concert monitors blank',
  ['Are both screens blank?', 'Check each room monitor separately. They normally share the same splitter.',2,3],
- ['Is the correct room slide selected?', 'Check the room output in Present, independently of the YouTube picture. During rehearsal, room displays are intentionally disconnected.',4,5],
+ ['Is the correct room slide selected?', 'Check Room in Present. Open the room window and move it to the intended display. Double-click the picture for full screen.',4,5],
  ['Is the affected monitor on the correct input?', 'Ask the team to inspect power and the splitter branch for that display. Leave the working screen connected.',4,5],
  ['Are both screens displaying the expected image?', 'Check the path from Mac HDMI through the converter, ATEM SDI and splitter. Do not unplug active cables.',0,-1],
- ['Did the correct picture return?', 'Confirm the room cue and input with the operator. Training mode never drives actual displays.',0,-1]],
+ ['Did the correct picture return?', 'Confirm the room cue and input with the operator. Close the room window when you finish testing.',0,-1]],
  lyrics:['Lyrics missing',
  ['Are lyrics visible in the room preview?', 'Check the selected lyric slide in Present before changing the broadcast.',2,3],
  ['Is Worship the active scene?', 'Lyrics normally appear over the camera in Worship. Check the scene label in Program.',4,5],

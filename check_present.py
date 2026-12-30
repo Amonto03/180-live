@@ -83,6 +83,84 @@ def pictures(page):
     })""")
 
 
+def operator_controls(pw, profile):
+    with session(pw, profile) as browser:
+        page = open_present(browser)
+        loc = page.locator
+        press = page.keyboard.press
+        title, room = loc('#p-title'), loc('#p-room-status')
+        expect(title).to_have_text('Altar Call')
+        expect(room).to_contain_text('ONE80 logo')
+        expect(loc('#p-list button').nth(8)).to_contain_text('Gather Here')
+        assert stored(page) is None
+        with browser.expect_page() as popup:
+            page.click('#p-open-room')
+        output = popup.value
+        expect(output).to_have_title('180 · Room')
+        expect(output.locator('canvas')).to_be_visible()
+        output.evaluate('window.initial = document.querySelector("canvas").toDataURL()')
+        page.bring_to_front()
+        press('ArrowRight')
+        expect(room).to_contain_text('Altar Call · Slide 1 of 6')
+        output.wait_for_function('document.querySelector("canvas").toDataURL() !== window.initial')
+        output.close()
+        page.bring_to_front()
+        press('ArrowRight')
+        expect(room).to_contain_text('Slide 2 of 6')
+        on_screen = pictures(page)
+        loc('#p-list button').nth(8).click()
+        expect(title).to_have_text('Gather Here')
+        expect(room).to_contain_text('Altar Call · Slide 2 of 6')
+        press('ArrowLeft')
+        press('Shift+ArrowRight')
+        page.evaluate("""document.body.dispatchEvent(new KeyboardEvent('keydown',
+            {key:'ArrowRight',repeat:true,bubbles:true}))""")
+        page.click('#p-slides')
+        loc('#p-text').press('ArrowRight')
+        page.click('#p-cancel')
+        page.click('#bar [data-go=live]')
+        press('ArrowRight')
+        page.click('#bar [data-go=present]')
+        assert pictures(page) == on_screen
+        loc('#p-list button').nth(6).click()
+        expect(loc('#p-content .ptile').nth(1)).to_have_attribute('aria-pressed', 'true')
+        press('ArrowLeft')
+        expect(room).to_contain_text('Slide 1 of 6')
+        page.click('#p-clear')
+        expect(room).to_contain_text('Text cleared')
+        print('PASS: selected cue stays independent of the room, keyboard and editor guards')
+
+        page.set_viewport_size({'width': 390, 'height': 844})
+        before = pictures(page)
+        page.click('#p-paste')
+        page.fill('#p-song-text', 'First\nLine one\n---\nMissing lyrics')
+        expect(loc('#p-song-add')).to_be_disabled()
+        expect(loc('#p-song-review')).to_contain_text('Song 2')
+        page.click('#p-song-cancel')
+        assert stored(page) is None
+        page.click('#p-paste')
+        page.fill('#p-song-text', 'Luz ☀\r\nUno\r\nDos\r\nTres\r\n\r\nCuatro\r\n --- \r\nSecond\nA\n\nB\nC')
+        expect(loc('#p-song-review')).to_contain_text('Luz ☀ · 3 slides')
+        expect(loc('#p-song-review')).to_contain_text('Second · 2 slides')
+        assert loc('#p-songs').evaluate('e => e.scrollWidth <= e.clientWidth')
+        page.click('#p-song-add')
+        saved = stored(page)
+        assert saved['current'] == saved['previous'] + [
+            dict(name='Luz ☀', s='Worship', slides=['Uno\nDos', 'Tres', 'Cuatro']),
+            dict(name='Second', s='Worship', slides=['A', 'B\nC'])]
+        assert pictures(page) == before
+        expect(title).to_have_text('Luz ☀')
+        for _ in range(4):
+            press('ArrowRight')
+        expect(room).to_contain_text('Luz ☀ · Slide 3 of 3')
+        expect(title).to_have_text('Luz ☀')
+        page.click('#bar [data-go=live]')
+        page.click('#reset')
+        page.click('#bar [data-go=present]')
+        expect(room).to_contain_text('ONE80 logo')
+        print('PASS: multi-song paste, no cue on add, last-slide boundary and Studio reset')
+
+
 def run(pw, profile):
     name = 'Evening • sábado ☀'
     slides = ['First line\nSecond line', 'Closing <b>slide</b>']
@@ -223,4 +301,6 @@ def run(pw, profile):
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as profile, sync_playwright() as pw:
+        with tempfile.TemporaryDirectory() as fresh:
+            operator_controls(pw, fresh)
         run(pw, profile)

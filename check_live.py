@@ -43,6 +43,7 @@ def check(page, artifact, clip):
     take('Countdown')
     expect(program).to_have_text(re.compile('Camera.*'))
     expect(warning).to_contain_text('unavailable')
+    page.select_option('#rate','60')
     page.click('#quick')
     expect(loc('#phase')).to_have_text('Manual controls', timeout=10000)
     expect(program).to_have_text('Announcements')

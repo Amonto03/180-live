@@ -1,14 +1,14 @@
 # Handoff for the next Codex session
 
-## Implemented rehearsal draft
+## Local production with sample content
 
-The portable browser build runs the Studio, 180 Present, Setup, Help and Settings screens together. These are local views, not yet two independently running production applications. The remaining details in the planning document are specifications.
+Studio and Present still share one browser process. The public site opens directly. The initial show and rundown are sample data. Existing saved rundowns take precedence.
 
-- The sample stage is an illustrative still. Frame presets are crops. Use the optional Swift launcher on macOS to try real camera preview after local build. No encoder, 4K validation or soundboard feed is present.
-- The opening uses a simulated clock and a 30-second sample introduction. An imported clip plays muted at normal media speed. One local session can load images and video. Present autosaves committed slide and rundown changes when browser storage is available. Logs download in the browser only.
-- The browser smoke test ran on Linux Chromium, including simulated fault recovery, PIN setup, sign-off, linked lyrics, announcements, Hold and camera return. The countdown test also verifies that a recovered camera waits in Preview for the operator to press TAKE. No Mac compilation, physical console, iPhone, YouTube or network failover test has been performed.
-- The schedule, recording indicator, internet, audio and phone alerts are simulated. There is no online service. The demo's visible PINs are not security.
-- The timeline estimates from early planning were provisional. No Saturday broadcast readiness has been established.
+- Studio can open clean Room and Program windows and connect a browser camera and audio source on request. The meter reads the selected input. There is no speaker monitoring. Connecting or recovering a camera requires a verified TAKE. Switcher settings persist. Device selections do not.
+- Short Program recordings target 1280×720 at 24 fps, with optional input audio. Each ends after five minutes or about 80 MiB. Download files or explicitly keep copies in IndexedDB. Imported clips remain muted.
+- Setup saves a show locally. Checklist, operator, sign-off and running state clear on reload. The opening can start immediately or at 6:50 PM Hobbs time, with a five-minute announcement loop before the countdown. Leave the browser active and computer awake. The built-in countdown has a 30-second sample intro. Accelerated practice remains available.
+- Present includes batch song paste, keyboard slide control, separate room status and an expanded sample rundown. The phone alerts, network and fault exercises are simulated. No YouTube or venue hardware connection is configured.
+- Linux Chromium checks cover browser-generated test inputs, independent output canvases, camera recovery, clip encoding with and without audio, recording persistence, show save conflicts, one-use sign-off and Mountain Time scheduling across seasons. The Mac launcher, Safari, real devices, external displays, long sessions and booth routing remain unverified.
 
 ## Camera recovery and Present cues
 
@@ -30,7 +30,7 @@ The portable browser build runs the Studio, 180 Present, Setup, Help and Setting
 
 1. Build the Mac app locally. Confirm Swift compiler diagnostics, camera permissions, framing, disconnect and manual recovery. Keep the existing booth configuration and all production apps intact.
 2. Trace the ATEM SDI audio feed with Dominic and verify if the Mac playback is already included. Test clipping and lip sync independently of monitoring. Do not connect the monitor output to its own input.
-3. Prototype program composition and local recording in an isolated development target. Test with camera and audio together before researching or enabling any real stream. Keep the existing rehearsal tool usable.
+3. Verify composition and short local recordings, then prototype resilient full-show recording in an isolated target. Test with camera and audio together before researching or enabling any real stream. Keep the existing rehearsal tool usable.
 4. Verify the two operator monitors, independent room routing, slide changes and countdown timing with the actual band file. Confirm volunteer access after training. The proposal to restrict individual accounts to rehearsal is still open.
 5. Keep private-event testing, internet and disk faults, endurance checks and operator rehearsals ahead of public use. No backup computer or battery backup was reported.
 

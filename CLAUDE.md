@@ -10,10 +10,10 @@ The eventual goal is two coordinated, independent Mac applications. Prove 180 Li
 
 ## Implemented today
 
-- The current build is an offline rehearsal tool. It combines Studio, Present, Setup, Help and Settings as local views. It cannot broadcast to YouTube, record a program, control the venue screens, mix real sound or send phone messages.
-- Edit src/live.html for the shell. src/studio.js implements preview, TAKE, canvas composition, framing, the simulated clock, per-scene links, failures and recovery. src/stage.jpg is an illustrative still.
+- The browser studio opens with editable samples. Local outputs, opt-in browser inputs and short Program recordings are functional. The studio remains isolated from broadcasts, device control and external messages. See src/devices.js and src/recording.js.
+- Edit src/live.html for the shell. src/studio.js implements preview, TAKE, canvas composition, framing, the Hobbs schedule and practice clock, per-scene links, failures and recovery. src/stage.jpg is an illustrative still.
 - src/present.html owns the editable rundown, lyrics and room/program previews. Use the existing window.studio bridge and presentCue callback. Suppress feedback loops and stale state when a link is disabled.
-- src/setup.html owns training profiles, mock event details, the checklist and sign-off. Demo PINs are public fixtures. They provide no real authentication.
+- src/setup.html owns optional training profiles, saved local show details, the checklist and sign-off. Demo PINs are public fixtures. They provide no real authentication.
 - src/help.html provides offline branching guides and simulated alerts. Only Anthony and Dominic should get future manual and critical alerts. Pastor also has admin rights. Keep minor warnings local.
 - Mac/Launcher.swift hosts WebKit. Mac/PreviewCamera.swift implements opt-in camera preview using AVFoundation, capped around 10 fps and 960 pixels on the long edge. This is for framing. The native path still needs macOS compilation and hardware tests.
 

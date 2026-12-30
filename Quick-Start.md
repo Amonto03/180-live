@@ -1,26 +1,26 @@
-# 180 Live • Rehearsal quick start
+# 180 Live • Quick start
 
-**Open 180-Live.html in a desktop browser.** If you received a ZIP, extract it first. No internet or installation is required. Keep the tab open during practice.
+Open [the studio](https://present.thedominicmontoya.com/) in a desktop browser or extract the ZIP and open 180-Live.html. Use the HTTPS site for device permissions. The sample show works without a camera or microphone. Edits stay in this browser. YouTube and phone notifications are disconnected.
 
-**Rehearsal only.** The previews, sound meter, recording indicator and phone alerts are simulations. This draft cannot connect to YouTube, drive the room screens, record the show or contact anyone. Use sample information only.
+## 1. Prepare Saturday’s opening
 
-## 1. Run Saturday’s opening
+In **Setup**, save the title, date, description and audience. Choose **Save & review checklist**, enter your name, complete the checks and sign off. Start announcements immediately or schedule them for 6:50 PM Hobbs time. Leave the tab active and computer awake. Reloading disarms the opening and clears sign-off. The optional demo PIN exercise is separate from the saved show.
 
-In **Studio**, select **Try opening** to skip sign-in. Keep the clock at **60×** to run one simulated minute per second. At 6:50 PM the announcements begin. At 6:55 PM the countdown and intro start. After the clip, look for the camera in Program and the logo on the room monitors. Try **Hold** during announcements and resume when ready.
-
-For the complete workflow, select **Setup**. Choose **Operator 01**, enter demo PIN **1800**, and sign in. Review the event details, select **Create rehearsal draft**, complete the practice checks, then select **Sign off** and **Arm rehearsal**.
+At 6:55 PM the countdown starts, followed by the intro. An imported countdown and intro clip plays to the end at normal speed, muted. **Hold** keeps announcements looping. **Resume** during announcements starts the full countdown. For a fast practice run, choose **60×** in Studio and press **Run opening**.
 
 ## 2. Switch a shot and advance lyrics
 
-- **Studio** — Select **Camera** and a framing preset. Green Preview shows the next shot. Choose **Cut** or **Fade**, then **TAKE**. Red Simulated Program shows the result.
-- **180 Present** — Select **Altar Call**, then click the first lyric slide. Return to Studio, verify Preview, and press **TAKE**. In Present, advance a slide and compare the full-screen room lyrics with those over the camera.
-- **Settings** — Try local graphics, muted clips, camera crops and scene links. Use the built-in samples for the first run.
+- **Studio → Inputs** — Connect a camera, check Preview, choose a shot and press **TAKE**. For audio, connect a separate input and watch the meter. Audio goes to new recordings only. Speakers stay silent.
+- **180 Present** — Select **Altar Call** and click the first lyric slide. Take the Worship preview in Studio. In Present, use the left and right arrow keys to change slides. Use **Paste songs** to import several songs.
+- **Room and Program** — Open either window from Studio, move it to the intended display and double-click for full screen. Keep the main tab open. Check the room slide independently of Program.
+- **Record** — Press **Record**, then **Stop recording**. Download the clip or choose **Keep in browser** before leaving. Capture targets 720p at 24 fps and ends at five minutes or about 80 MiB. Format depends on your browser. Check the downloaded file before relying on it.
+- **Settings** — Camera framing, scene links and transition choice persist locally. Reselect graphics and muted clips after reloading.
 
 ## 3. Practice recovery
 
-With Camera in Program, open **Help** and choose **Camera loss**. Check Studio for the standby graphic. In Help, choose **Restore inputs**. Verify the picture in Preview before selecting **Take camera live**. Reset and Try opening keep a recovered camera off Program until you approve it.
+Practice between shows. This changes open outputs and recordings. With Camera in Program, open **Help** and choose **Camera loss**. Check Studio for the standby graphic. In Help, choose **Restore inputs**. Verify the picture in Preview before selecting **Take camera live**. Reset and Run opening keep a recovered camera off Program until you approve it.
 
-In the Mac launcher, use the **Camera** menu to reselect a disconnected device. **Restore inputs** only clears practice faults. Check that the picture moves in Preview before TAKE. If you choose **Stop Camera • Use Sample**, verify the sample and press TAKE to use it.
+For a disconnected browser camera, reconnect under **Studio → Inputs**. In the Mac launcher, use the **Camera** menu to reselect a disconnected device. **Restore inputs** only clears practice faults. Check that the picture moves in Preview before TAKE. If you choose **Stop Camera • Use Sample**, verify the sample and press TAKE to use it.
 
 Try the offline guide and simulate a request to Anthony and Dominic. Choose a responder on the phone simulator and click **I’m on my way**. For an actual emergency, contact them directly.
 
@@ -36,4 +36,4 @@ In **180 Present**, press **Save** after editing a cue or slides. Moving or remo
 
 Browser storage is specific to a device, browser profile and site. Private browsing, clearing site data or changing the app address may leave you without the saved copy. Anyone with the same browser profile can see the slides.
 
-**Finish** — In Studio, select **Save rehearsal log** before closing. The log contains session events, not video. Setup and imported media are temporary. Keep a backup before closing.
+**Finish** — In Studio, select **Save log** before closing. The log contains session events, not video. Save your show separately in Setup. Imported media is temporary. Keep a backup before closing.

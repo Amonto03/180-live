@@ -83,6 +83,7 @@ with sync_playwright() as pw:
         assert responder in (txt('hp-status')+txt('hp-trace')+txt('hp-title'))
         print('PASS: simulated help acknowledgment',flush=True)
         go('setup')
+        click('#suTraining')
         page.fill('#suPin','0000');click('#suForm [type=submit]')
         expect(loc('#suError')).not_to_be_empty()
         page.fill('#suPin','1800');click('#suForm [type=submit]')

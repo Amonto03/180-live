@@ -9,7 +9,7 @@
 #present button:disabled{opacity:.4;cursor:default}
 #present button.pblue{background:#0674dd;border-color:#2299ff;color:white}
 #present button.pblue:hover:not(:disabled){background:#0888f9}
-#present .pshell{display:grid;grid-template-columns:minmax(183px,.78fr) minmax(318px,1.92fr) minmax(247px,1.24fr);gap:clamp(12px,1.5vw,22px);padding:16px 0;max-width:1720px;margin:auto}
+#present .pshell{display:grid;grid-template-columns:minmax(183px,.78fr) minmax(318px,1.92fr) minmax(247px,1.24fr);gap:clamp(12px,1.5vw,22px);padding:16px 2%;max-width:1720px;margin:auto}
 #present .pcol{min-width:0;display:flex;flex-direction:column;gap:13px}
 #present .pgroup{background:#111822;border:1px solid var(--pl);border-radius:14px;padding:14px}
 #present .prow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -23,7 +23,7 @@
 #present .pitem span:last-child{overflow-wrap:anywhere}
 #present .pitem[aria-pressed=true]{background:#0d3860;color:white;border-color:#228ef1}
 #present .pitem[aria-pressed=true] span{color:white}
-#present .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#present .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:11px;max-height:62vh;overflow:auto;padding:3px}
 #present .ptile{display:flex;aspect-ratio:16/9;min-height:92px;border:2px solid #384860;border-radius:10px;position:relative;overflow:hidden;isolation:isolate;padding:23px 8px 16px;background:radial-gradient(ellipse at 44% 80%,#d69664,transparent 41%),linear-gradient(#061630,#365f85 51%,#5d839d 65%,#182843);font-size:clamp(13px,1.36vw,22px);text-align:center;line-height:1.2;letter-spacing:-.02em;color:white;text-shadow:0 1px 6px #08111f;white-space:pre-line;overflow-wrap:anywhere}
 #present .ptile::before,#present .ptile::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(155deg,#274665,#091629);clip-path:polygon(0 58%,12% 48%,26% 60%,38% 55%,54% 66%,68% 52%,73% 55%,84% 44%,100% 62%,100% 100%,0 100%)}
 #present .ptile::after{background:linear-gradient(#06102000,#061020);clip-path:polygon(0 52%,37% 81%,54% 79%,73% 70%,100% 55%,100% 100%,0 100%)}
@@ -37,6 +37,8 @@
 #present .pmonitor canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #present .pmonitor span{position:absolute;left:8px;top:8px;padding:4px 8px;color:#06180d;background:#62e5a1;font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:5px}
 #present .pgm span{background:#c92d41;color:white}
+#present #p-room-status{color:#72ddb1;font-size:14px;overflow-wrap:anywhere}
+#present #p-open-room{font-size:13px;padding:7px 10px;min-height:34px}
 #present #p-camera{background:#392619;color:#ffc881;border-radius:8px;padding:12px;font-size:14px}
 #present .pfeature{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:220px;background:linear-gradient(140deg,#102a4b,#121925 72%);padding:24px;border-radius:14px;border:1px solid var(--pl);gap:14px}
 #present .pfeature strong{font-size:clamp(18px,2.5vw,36px);overflow-wrap:anywhere;max-width:100%}
@@ -50,13 +52,19 @@
 #present #p-storage,#present #p-file-status{color:#72ddb1}
 #present #p-file-error{color:#ffc881}
 #present #p-storage[data-warning],#present #p-file-status[data-warning]{color:#ffc881}
-#present #p-files{max-height:90vh;overflow:auto;overflow-wrap:anywhere}
+#present dialog{max-height:90vh;overflow:auto;overflow-wrap:anywhere}
+#present #p-song-review{max-height:120px;overflow:auto;white-space:pre-line;margin:10px 0}
+#present #p-song-review[data-warning]{color:#ffc881}
 #present #p-files>*+*{margin-top:12px}
 #present #p-files hr{border:0;border-top:1px solid var(--pl)}
 #present summary{cursor:pointer;font-size:14px;color:#87c6ff}
 #present #p-excerpt{max-height:130px;overflow:auto;white-space:pre-wrap;background:#090d13;padding:10px;border-radius:8px}
 #present #p-title,#present #p-after{overflow-wrap:anywhere}
 #present [hidden]{display:none!important}
+@media(min-width:901px){
+ #present .plist{max-height:58vh;overflow:auto}
+ #present .pitem{flex:none}
+}
 @media(max-width:900px){
  #present .pshell{grid-template-columns:1.55fr 1fr}
  #present .prun{grid-column:1/-1}
@@ -74,25 +82,34 @@
 <div class="pshell">
 <div class="pcol pgroup prun">
 <div class="prow pbetween"><div class="pheading">Concert rundown</div><button id="p-add" aria-label="Add cue">+</button></div>
-<div class="prow"><button id="p-backups">Backups</button><span id="p-storage" class="psmall" role="status"></span></div>
+<div class="prow"><button id="p-paste">Paste songs</button><button id="p-backups">Backups</button><span id="p-storage" class="psmall" role="status"></span></div>
 <div class="plist" id="p-list"></div>
 <div class="pcommands"><button id="p-earlier" aria-label="Move selected cue earlier">↑</button><button id="p-later" aria-label="Move selected cue later">↓</button><button id="p-edit">Edit cue</button></div>
 </div>
 <div class="pcol">
 <div class="prow pbetween"><div><div id="p-label" class="pkicker"></div><div id="p-title" class="pheading"></div></div><button id="p-slides">Edit slides</button></div>
 <div id="p-content"></div>
-<div class="pcommands" id="p-walk"><button id="p-prev">← Previous</button><button class="pblue" id="p-next">Next slide →</button><button id="p-clear">Clear lyrics</button></div>
+<div class="pcommands" id="p-walk"><button id="p-prev" aria-keyshortcuts="ArrowLeft">← Previous</button><button class="pblue" id="p-next" aria-keyshortcuts="ArrowRight">Next slide →</button><button id="p-clear">Clear lyrics</button></div>
+<div class="psmall" id="p-keys">Use ← and → to send slides within the selected cue.</div>
 <div class="psmall phint" id="p-msg" role="status"></div>
 <div class="prow pbetween"><span id="p-after" class="psmall"></span><button id="p-advance">Select next cue →</button></div>
 </div>
 <div class="pcol">
-<div class="pkicker">Output previews</div>
-<div class="pmonitor"><canvas id="p-room" width="640" height="360" aria-label="Simulated concert screens"></canvas><span>CONCERT SCREENS · 1 + 2</span></div>
-<div class="pmonitor pgm"><canvas id="p-program" width="640" height="360" aria-label="Simulated YouTube program"></canvas><span>YOUTUBE · PROGRAM</span></div>
+<div class="prow pbetween"><div class="pkicker">Output previews</div><button id="p-open-room">Open room window</button></div>
+<div class="pmonitor"><canvas id="p-room" width="640" height="360" aria-label="Room output"></canvas><span>ROOM</span></div>
+<div id="p-room-status" role="status"></div>
+<div class="pmonitor pgm"><canvas id="p-program" width="640" height="360" aria-label="Program output"></canvas><span>PROGRAM</span></div>
 <div id="p-camera" role="alert" hidden></div>
 <div class="psmall">Choosing a rundown item opens its controls. Use a slide or cue button to send it. Check Preview in Live before pressing TAKE.</div>
 </div>
 </div>
+<dialog id="p-songs" aria-labelledby="p-song-heading"><form id="p-song-form">
+ <div class="pheading" id="p-song-heading">Paste songs</div>
+ <p class="psmall">Start each song with its title. Separate songs with --- on a line of its own. A blank line starts a new slide. Longer verses split every two lines.</p>
+ <label>Titles and lyrics<textarea id="p-song-text" rows="10" placeholder="First song title&#10;First line&#10;Second line&#10;&#10;Next slide&#10;---&#10;Second song title&#10;First line"></textarea></label>
+ <div id="p-song-review" class="psmall" role="status"></div>
+ <div class="prow pbetween"><button type="button" id="p-song-cancel">Cancel</button><button type="submit" id="p-song-add" class="pblue" disabled>Add to rundown</button></div>
+</form></dialog>
 <dialog id="p-files" aria-labelledby="p-files-heading">
  <div class="prow pbetween"><div class="pheading" id="p-files-heading">Rundown backups</div><button id="p-close">Close</button></div>
  <div id="p-counts"></div>
@@ -132,6 +149,27 @@
  const slidesFor=s=>['Slides','Slides + Cam','Worship'].includes(s);
  /*__RUNDOWN__*/
  const sample=[['Announcements','Announcements'],['Countdown + Intro','Countdown'],['Band','Camera'],['Testimony','Camera'],['Video','Video'],['Offering','Offering'],['Altar Call','Worship'],['Closing','Standby']].map(([name,s])=>({name,s,slides:s==='Worship'?['We lift our voices\nin this place','Together here\nwith open hands','Lead us onward\ninto morning','Our hearts awake\nin quiet wonder','With every breath\nwe give thanks','In every season\nwe will sing']:[]}));
+ sample.push(
+   {name:'Gather Here',s:'Worship',slides:[
+     'We leave the desert road behind\nAnd gather here tonight',
+     'We bring the stories of our week\nInto Your steady light',
+     'One by one our voices rise\nWe thank You for this hour',
+     'Let kindness follow where we go\nBeyond these open doors'
+   ]},
+   {name:'Prayer invitation',s:'Slides + Cam',slides:[
+     'Would you like prayer?\nCome forward during the next song.',
+     'Our team is here to pray with you.'
+   ]},
+   {name:'Daybreak in Hobbs',s:'Worship',slides:[
+     'When morning paints the rooftops gold\nAnd shadows leave the street',
+     'Help us see a neighbor’s need\nIn everyone we meet',
+     'Give us the courage to draw near\nAnd take the time to hear'
+   ]},
+   {name:'See you Sunday',s:'Slides',slides:[
+     'Join us on Sunday\n10:30 AM and 6:30 PM',
+     'The Door Christian Fellowship Church\n119 W Taylor Street · Hobbs, NM'
+   ]}
+ )
  const store=openRundown(sample,options,slidesFor,(message,issue)=>{
    for(const id of ['storage','file-status']){
      q(id).textContent=message
@@ -144,17 +182,50 @@
  let index=Math.max(0,cues.findIndex(a=>a.s==='Worship')),current=-1,editIndex;
  const item=()=>cues[index];
  const msg=s=>q('msg').textContent=s;
- const choose=(i,label)=>{index=i;current=-1;render();msg(label||'Ready to cue. Check the output previews after each change.')};
+ // Keep the last sent cue independent of rundown selection and edits.
+ let sent=null, revealSelection=false
+ function roomStatus(){
+   const state=window.studio?.roomState?.()
+   if(!state)return
+   const {scene,text}=state
+   if(sent&&(scene!==sent.scene||(scene==='Slides'&&text!==sent.text))){
+     sent=null
+     if(current!==-1){current=-1;drawSelection()}
+   }
+   const title=sent?.title||(scene==='Standby'?'ONE80 logo':scene==='Slides'&&!text?'Text cleared':scene)
+   const status='Room · '+title
+   if(q('room-status').textContent!==status)q('room-status').textContent=status
+ }
+ q('open-room').onclick=()=>window.studio.openOutput('room')
+ const choose=(i,label)=>{
+   index=i
+   roomStatus()
+   current=sent?.cue===item()?sent.slide:-1
+   render()
+   msg(label||'Ready to cue. Check the output previews after each change.')
+ }
  function send(n){
    const a=item();if(!window.studio){msg('Studio link unavailable.');return}
    if(slidesFor(a.s)){if(n<0||n>=a.slides.length)return;current=n;window.studio.lyrics(a.slides[n])}
    const result=window.studio.cue(a.s)||'Check Preview in Studio.';
+   if(a.s!=='Camera'&&a.s!=='Standby'){
+     const slides=slidesFor(a.s)
+     sent={cue:a,scene:slides?'Slides':a.s,text:a.slides[n],slide:slides?n:-1,
+       title:a.name+(slides?' · Slide '+(n+1)+' of '+a.slides.length:'')}
+   }
+   roomStatus()
    drawSelection();msg((slidesFor(a.s)?'Slide '+(current+1):a.name)+' · '+result);
  }
  function drawSelection(){
    [...q('content').querySelectorAll('.ptile')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+   if(current>=0)revealItem(q('content'),current)
    q('prev').disabled=current<1;q('next').disabled=current>=item().slides.length-1;
    q('next').textContent=current<0?'First slide →':'Next slide →';
+ }
+ function revealItem(list,i){
+   const bounds=list.getBoundingClientRect(), row=list.children[i].getBoundingClientRect()
+   if(row.top<bounds.top||row.bottom>bounds.bottom)list.scrollTop+=row.top-bounds.top
+   if(row.left<bounds.left||row.right>bounds.right)list.scrollLeft+=row.left-bounds.left
  }
  function render(){
    const a=item(), has=slidesFor(a.s);
@@ -162,11 +233,13 @@
      const b=el('button','pitem');b.setAttribute('aria-pressed',String(i===index));b.append(el('span','',String(i+1).padStart(2,'0')),el('span','',o.name));b.onclick=()=>choose(i);return b;
    }));
    q('earlier').disabled=index===0;q('later').disabled=q('advance').disabled=index===cues.length-1;
-   q('label').textContent='Cue '+String(index+1).padStart(2,'0')+'  /  '+a.s;q('title').textContent=a.name;
+   revealSelection=!root.getClientRects().length
+   if(!revealSelection)revealItem(q('list'),index)
+   q('label').textContent='Selected · '+String(index+1).padStart(2,'0')+'  /  '+a.s;q('title').textContent=a.name;
    q('after').textContent=cues[index+1]?'Up next · '+cues[index+1].name:'End of rundown';
-   q('slides').hidden=q('walk').hidden=!has;
+   q('slides').hidden=q('walk').hidden=q('keys').hidden=!has;
    q('clear').textContent=a.s==='Worship'?'Clear lyrics':'Clear slide';
-   const div=q('content');div.replaceChildren();div.className=has?'pgrid':'pfeature';
+   const div=q('content');div.replaceChildren();div.className=has?'pgrid':'pfeature';div.scrollTop=0
    if(has){
      a.slides.forEach((txt,i)=>{const b=el('button','ptile',txt);b.prepend(el('b','',String(i+1).padStart(2,'0')));b.onclick=()=>send(i);div.append(b)});
    }else{
@@ -175,7 +248,18 @@
    drawSelection();
  }
  q('next').onclick=()=>send(current+1);q('prev').onclick=()=>send(current-1);
- q('clear').onclick=()=>{window.studio?.lyrics('');current=-1;drawSelection();msg('Text cleared. Select any slide to show it again.')};
+ document.addEventListener('keydown',e=>{
+   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return
+   if(!root.getClientRects().length||!slidesFor(item().s)||document.querySelector('dialog[open]'))return
+   if(e.defaultPrevented||e.isComposing||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+     e.target.isContentEditable||e.target.closest('input,select,textarea'))return
+   e.preventDefault()
+   const target=current+(e.key==='ArrowRight'?1:-1)
+   if(target<0||target>=item().slides.length)return
+   send(target)
+   q('content').children[target].scrollIntoView({block:'nearest'})
+ })
+ q('clear').onclick=()=>{window.studio?.lyrics('');current=-1;roomStatus();drawSelection();msg('Text cleared. Select any slide to show it again.')};
  q('advance').onclick=()=>{if(index+1<cues.length)choose(index+1)};
  function change(next, selection, label, errorId) {
    try { store.save(next) }
@@ -196,6 +280,52 @@
  const counts=list=>{
    const total=list.reduce((n,a)=>n+a.slides.length,0)
    return list.length+' cue'+(list.length===1?'':'s')+' · '+total+' slide'+(total===1?'':'s')
+ }
+ function reviewSongs(){
+   const report=q('song-review'), text=q('song-text').value.trim()
+   q('song-add').disabled=true
+   report.removeAttribute('data-warning')
+   report.textContent=''
+   if(!text)return
+   try{
+     if(text.length>store.maxBytes)throw Error('Paste a smaller set of songs.')
+     const groups=text.split(/^[ \t]*---[ \t]*$/m)
+     if(groups.length+cues.length>500)throw Error('The rundown can hold up to 500 cues.')
+     const songs=groups.map((group,i)=>{
+       const [name,...lines]=group.trim().split('\n').map(s=>s.trim())
+       if(!name||!lines.some(Boolean))throw Error('Song '+(i+1)+' needs a title and lyrics.')
+       if(name.length>38)throw Error('Shorten the title of song '+(i+1)+' to 38 characters.')
+       const slides=[]
+       let first=''
+       for(const line of lines){
+         if(first){slides.push(line?first+'\n'+line:first);first=''}
+         else first=line
+       }
+       if(first)slides.push(first)
+       return {name,s:'Worship',slides}
+     })
+     // Match JSON import limits and validation before offering to append.
+     const valid=store.decode(store.encode(songs))
+     report.textContent=valid.map(a=>a.name+' · '+a.slides.length+(a.slides.length===1?' slide':' slides')).join('\n')
+     q('song-add').disabled=false
+     return valid
+   }catch(error){
+     report.toggleAttribute('data-warning',true)
+     report.textContent=error.message
+   }
+ }
+ q('paste').onclick=()=>{
+   q('song-text').value=''
+   reviewSongs()
+   q('songs').showModal()
+   q('song-text').focus()
+ }
+ q('song-text').oninput=reviewSongs
+ q('song-cancel').onclick=()=>q('songs').close()
+ q('song-form').onsubmit=e=>{
+   e.preventDefault()
+   const songs=reviewSongs()
+   if(songs&&change([...cues,...songs],cues.length,'Added to the rundown. Select a slide when ready.','song-review'))q('songs').close()
  }
  function clearReview() {
    request++
@@ -303,6 +433,12 @@
  window.presentCue=s=>{if(item().s===s)return;const i=cues.findIndex(a=>a.s===s);if(i>=0)choose(i,'Selected from 180 Live.')};
  function draw(){
    if(!root.getClientRects().length||!window.studio?.draw)return;
+   if(revealSelection){
+     revealSelection=false
+     revealItem(q('list'),index)
+     if(current>=0)revealItem(q('content'),current)
+   }
+   roomStatus()
    const notice=window.studio.cameraNotice?.()||'',banner=q('camera');
    if(banner.textContent!==notice){banner.textContent=notice;banner.hidden=!notice}
    for(const id of ['room','program'])window.studio.draw(q(id),id);

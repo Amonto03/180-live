@@ -2,35 +2,34 @@
 
 [Start a new Codex project with the handoff and first task](180-Live-Handoff.md)
 
-A private rehearsal tool for the ONE80 media team. One volunteer can practice switching camera shots, cueing 180 Present slides and running a Saturday concert from a desktop browser.
+180 Live and 180 Present run together in a desktop browser. [Open the studio](https://present.thedominicmontoya.com/) or open the extracted [180-Live.html](180-Live.html) offline. The sample show is editable. No account is required.
 
-**Off air only.** This prototype simulates the program, room screens, recording, soundboard meter, device failures and phone alerts. The browser version does not capture a live camera, control hardware, start a YouTube broadcast, save a show or message anyone. The optional Mac launcher adds a consent-based camera preview only. Keep the existing production setup for real events.
+**Local production only.** Camera, audio input, room and Program windows and short recordings use real browser features. YouTube, venue hardware control and external messages remain disconnected. Keep the existing booth setup in place until verified on location.
 
-## Try the rehearsal
+## Try a show
 
-1. Download the project from the team's private repository and extract the ZIP. Open [180-Live.html](180-Live.html) from the extracted folder in a desktop browser. No account, server or installation is needed.
-2. Confirm the **REHEARSAL · OFF AIR** banner. Check that the computer is not mirroring the booth to public screens.
-3. Choose **Try opening**. At 60× speed, one second represents one minute. Use **Hold** during announcements, then resume and watch for the camera handoff.
-4. Select **Camera**, choose a framing preset and press **TAKE**. In **180 Present**, cue an altar call slide. Take the Worship preview in Studio, then advance the lyrics and compare the two simulated outputs.
-5. See the [one-page practice guide](Quick-Start.md) for demo sign-in, fault recovery and local log export.
+1. In **Setup**, edit and save the show. In **180 Present**, select a song and click a slide.
+2. In **Studio**, check Preview, then press **TAKE**. Open **Room** and **Program** and advance the lyrics with Present’s arrow keys.
+3. Under **Inputs**, optionally connect a camera and audio source. Check the camera in Preview and press **TAKE**. Record a short clip and download it.
+4. Follow the [quick start](Quick-Start.md) to schedule an opening, save a rundown or practice recovery.
 
 ## What's included
 
 | Location | Purpose |
 | --- | --- |
-| [Studio](src/live.html) and [controller](src/studio.js) | Dashboard, transitions, simulated program and room feeds, schedule and camera framing |
-| [Setup](src/setup.html) | Demo profiles, broadcast draft, practice checks and sign-off |
+| [Studio](src/live.html) and [controller](src/studio.js) | Dashboard, transitions, local Program and Room outputs, schedule and camera framing |
+| [Setup](src/setup.html) | Saved show, opening schedule, checklist, sign-off and optional training |
 | [180 Present](src/present.html) | Editable running order, lyric slides and linked scene cues |
 | [Help](src/help.html) | Offline troubleshooting, failure exercises and phone simulator |
 | [Sample stage](src/stage.jpg) | Source image for the simulated camera |
 | [Mac](Mac/README.md) | Optional local WebKit launcher source for macOS 13 or newer |
 | [Build](build.py) and [checks](check.py) | Rebuild the portable HTML and run a browser smoke test |
 
-The [production plan](docs/180-Live-Plan.md) and [illustrated proposal](docs/180-Church-Production-Plan.pdf) describe longer-term goals. The demo cannot verify a real audio route, image quality, internet connection or broadcast readiness.
+The [production plan](docs/180-Live-Plan.md) and [illustrated proposal](docs/180-Church-Production-Plan.pdf) describe longer-term goals. Browser tests cannot verify a real audio route, image quality, internet connection or broadcast readiness.
 
 ## Web rehearsal
 
-Open the [public sample rehearsal](https://present.thedominicmontoya.com/). No site login is required. See the [deployment guide](cloudflare/README.md). Cloudflare serves the rehearsal app. Slide edits stay on each device. Use a backup to move a rundown between the offline app and the test site.
+Open the [public studio](https://present.thedominicmontoya.com/). No site login is required. See the [deployment guide](cloudflare/README.md). Cloudflare serves the app with sample data. Slide edits stay on each device. Use a backup to move a rundown between the offline app and the test site.
 
 ## Privacy and development
 

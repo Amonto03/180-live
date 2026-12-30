@@ -40,14 +40,17 @@
 #setup .su input[type=checkbox]{width:19px;height:19px;flex-shrink:0;margin:0;accent-color:#0786ff}
 #setup .su .su-good{color:#65e2aa;font-weight:600}
 #setup .su .su-warn{color:#ffbb78}
-#setup .su #suMeta{overflow-wrap:anywhere}
+#setup .su #suMeta,#setup .su #suSigned{overflow-wrap:anywhere}
+#setup .su #suStorage{margin:10px 0}
+#setup .su .su-footer .su-row{margin-left:auto}
 #setup .su .su-footer{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 @media(max-width:720px){#setup .su .su-grid{grid-template-columns:1fr}#setup .su .su-profile{min-height:44px;padding:7px 10px}#setup .su .su-card{padding:14px}#setup .su .su-head{margin-bottom:9px}}
 </style>
 <div class="su">
-  <div class="su-head"><div><div class="su-kicker" id="suStep">01 / 03 &nbsp; CONCERT REHEARSAL</div><h2 id="suHeading" tabindex="-1">Who’s operating tonight?</h2></div><button type="button" id="suOut" hidden>Sign out</button></div>
+  <div class="su-head"><div><div class="su-kicker" id="suStep">01 / 03 &nbsp; CONCERT REHEARSAL</div><h2 id="suHeading" tabindex="-1">Who’s operating tonight?</h2></div><div class="su-row"><button type="button" id="suOut" hidden>Sign out</button><button type="button" id="suTraining">Practice with demo PIN</button></div></div>
   <p id="suIntro">Practice with a demo profile. Use the PIN shown below, never your own.</p>
-  <div id="suLogin" class="su-grid">
+  <div id="suStorage" class="su-row"><span role="status" id="suSaved"></span><button type="button" id="suReload" hidden>Load saved show</button></div>
+  <div id="suLogin" class="su-grid" hidden>
     <div class="su-card"><h3>Media team</h3><div id="suPeople"></div><p class="su-note">These sample PINs demonstrate the workflow. They do not secure this prototype.</p></div>
     <form class="su-card" id="suForm" autocomplete="off">
       <div class="su-row"><label for="suPin"><b>4-digit PIN</b></label><span id="suHint" class="su-good"></span></div>
@@ -57,20 +60,21 @@
       <div role="alert" class="su-warn" id="suError"></div>
     </form>
   </div>
-  <form id="suDraft" hidden>
+  <form id="suDraft" autocomplete="off">
     <div class="su-grid">
       <div class="su-card">
         <div class="su-preview"><div class="su-art"><b>ONE80</b>SATURDAYS &nbsp; • &nbsp; 7 PM</div><img id="suImage" alt="Selected thumbnail" hidden></div>
         <div class="su-row"><button id="suReplace" type="button">Replace thumbnail</button><button id="suReset" type="button" hidden>Use default</button></div>
         <input type="file" id="suFile" accept="image/png,image/jpeg,image/webp" hidden>
         <div id="suFileError" role="alert" class="su-warn"></div>
-        <div class="su-note">Local image only · PNG, JPEG or WebP</div>
-        <label class="su-check"><input id="suRecord" type="checkbox" checked> Simulate program recording</label>
-        <p id="suRecordHint"></p>
+        <div class="su-note">Preview for this session only · PNG, JPEG or WebP</div>
+        <input id="suRecord" type="checkbox" disabled hidden><h3>Manual recording</h3>
+        <p id="suRecordHint">Starting the opening does not record. Use the recording controls in Studio to save Program locally.</p>
       </div>
       <div class="su-card">
         <label for="suTitle" class="su-field">Title</label><input id="suTitle" value="ONE80 Saturday Night" maxlength="100" required>
-        <label for="suDesc" class="su-field">Description</label><textarea id="suDesc" rows="7">The Door Christian Fellowship Church
+        <label for="suDate" class="su-field">Show date · Hobbs, NM</label><input id="suDate" type="date" required min="1000-01-01" max="9999-12-31">
+        <label for="suDesc" class="su-field">Description</label><textarea id="suDesc" rows="7" maxlength="5000">The Door Christian Fellowship Church
 119 W Taylor Street, Hobbs, NM 88240
 
 Service Times
@@ -83,32 +87,39 @@ Saturday — 7:00 PM
 
 https://www.thedoorhobbs.com</textarea>
         <label for="suAudience" class="su-field">Audience</label><select id="suAudience"><option>No, not made for kids</option><option>Yes, made for kids</option></select>
-        <div class="su-note">Simulated visibility · Public when live, replay stays public.</div>
+        <div class="su-note">Planning details only. Nothing is uploaded to YouTube.</div>
       </div>
     </div>
-    <div class="su-footer"><p>This draft lasts until you close or reload the page.</p><button type="submit" class="su-next">Create rehearsal draft →</button></div>
+    <div class="su-footer"><p>Save the title, date, description and audience on this browser.</p><div class="su-row"><button type="button" id="suSave">Save show</button><button type="submit" class="su-next" id="suReview">Save &amp; review checklist →</button></div></div>
   </form>
   <div id="suVerify" hidden>
     <div class="su-grid">
       <div class="su-card">
-        <h3>Rehearsal system</h3>
+        <h3>Opening</h3>
+        <label class="su-field" for="suOperator">Operator name · this session only</label>
+        <input id="suOperator" autocomplete="off" maxlength="60" placeholder="Enter your name">
+        <div id="suTiming">
+          <label class="su-field" for="suStart">Start announcements</label>
+          <select id="suStart"><option value="now">Now, after sign-off</option><option value="scheduled">At 6:50 PM on the show date · Hobbs time</option></select>
+        </div>
+        <div id="suWhen" class="su-note"></div>
         <div id="suAutomatic"></div>
-        <p class="su-note">This checks only the local demo. The ATEM, room displays, audio, storage, internet and YouTube connection require in-person testing.</p>
+        <p class="su-note">These checks cover this browser only. Verify equipment and signal paths separately.</p>
         <button type="button" id="suRecheck">Run checks again</button>
       </div>
       <div class="su-card">
-        <div class="su-row"><h3>Practice checklist</h3><span class="su-good" id="suCount"></span></div>
+        <div class="su-row"><h3>Operator checklist</h3><span class="su-good" id="suCount"></span></div>
         <label class="su-check"><input type="checkbox">Check the camera framing in Preview</label>
-        <label class="su-check"><input type="checkbox">Review both room screens in Present</label>
-        <label class="su-check"><input type="checkbox">Review audio levels and the sync check</label>
-        <label class="su-check"><input type="checkbox">Check the opening clip and slide order</label>
+        <label class="su-check"><input type="checkbox">Review the room picture in Present</label>
+        <label class="su-check"><input type="checkbox">Confirm local playback is muted</label>
+        <label class="su-check"><input type="checkbox">Check the countdown, intro and slide order</label>
         <label class="su-check"><input type="checkbox">Verify the title, thumbnail and audience</label>
       </div>
     </div>
     <div class="su-card">
       <div id="suMeta"></div>
-      <div class="su-note">Hobbs time · 6:50 PM announcements → 6:55 PM countdown + intro → camera at clip end</div>
-      <div class="su-footer"><button type="button" id="suBack">Edit draft</button><div id="suSigned" role="status" class="su-good"></div><button type="button" class="su-next" id="suSign" disabled>Sign off</button><button type="button" class="su-next" id="suArm" hidden>Arm rehearsal →</button></div>
+      <div class="su-note">Starting the opening changes Studio’s local outputs. No broadcast starts. Sign-off applies once and clears on reload.</div>
+      <div class="su-footer"><button type="button" id="suBack">Edit show</button><div id="suSigned" role="status" class="su-good"></div><button type="button" class="su-next" id="suSign" disabled>Sign off</button><button type="button" class="su-next" id="suArm" hidden>Arm rehearsal →</button></div>
     </div>
   </div>
 </div>
@@ -116,16 +127,92 @@ https://www.thedoorhobbs.com</textarea>
 (()=>{
  const root=document.getElementById('setup'), el=k=>root.querySelector('#su'+k);
  const team=[['Operator 01','1800'],['Anthony','1101'],['Pastor','1102'],['Dominic','1103']];
- let chosen=0,user=null,stamp=null,ready=false,url='';
+ const key='180.live.show.v1';
  const checks=[...el('Verify').querySelectorAll('input[type=checkbox]')];
+ let chosen=0,user=null,stamp=null,ready=false,url='',training=false;
+ const fields={title:'Title',description:'Desc',audience:'Audience',showDate:'Date'};
+ function readForm(){
+  return Object.fromEntries(Object.entries(fields).map(([k,id])=>[k,k==='title'?el(id).value.trim():el(id).value]))
+ }
+ function writeForm(data){
+  for(const [k,id] of Object.entries(fields))el(id).value=data[k];
+  el('Title').setCustomValidity('')
+ }
+ // Pick the next Saturday according to the venue's calendar.
+ function saturday(){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',year:'numeric',month:'numeric',day:'numeric'}).formatToParts();
+  const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  const d=new Date(Date.UTC(values.year,values.month-1,values.day));
+  d.setUTCDate(d.getUTCDate()+6-d.getUTCDay());
+  return d.toISOString().slice(0,10)
+ }
+ const sample={...readForm(),showDate:saturday()};
+ let draft={...sample},original,localInput;
+ window.setupDraft=()=>({...draft});
  window.setupUser=()=>user?{...user}:null;
- window.setupStatus=()=>({signedOff:!!stamp,signedAt:stamp,name:user?.name||'',admin:!!user?.admin,title:el('Title').value.trim(),record:el('Record').checked,checks:checks.map(a=>a.checked)});
+ window.setupStatus=()=>({...readForm(),signedOff:!!stamp,signedAt:stamp,name:user?.name||el('Operator').value.trim(),admin:!!user?.admin,record:false,training,scheduled:!training&&el('Start').value==='scheduled',checks:checks.map(a=>a.checked)});
+ function status(message,issue=false){
+  el('Saved').textContent=message;
+  el('Saved').className=issue?'su-warn':'su-good'
+ }
+ function conflict(){
+  status('Another tab saved a different show. Load it to replace the edits in this tab.',true);
+  el('Reload').hidden=false;
+  clearSign()
+ }
+ function restore(){
+  el('Reload').hidden=true;
+  draft={...sample};
+  try{
+   original=localStorage.getItem(key);
+   if(original===null)status('Sample show · save your changes on this browser');
+   else{
+    try{
+     const data=JSON.parse(original);
+     const date=el('Date').cloneNode();
+     date.value=data.showDate;
+     if(data.version!==1||typeof data.title!=='string'||!data.title.trim()||data.title.length>100||
+        typeof data.description!=='string'||data.description.length>5000||
+        ![...el('Audience').options].some(o=>o.value===data.audience)||
+        !date.checkValidity()||date.value!==data.showDate)throw Error();
+     draft=Object.fromEntries(Object.keys(fields).map(k=>[k,data[k]]));
+     status('Restored from this browser')
+    }catch{status('Saved show unreadable. Save to replace it with these details.',true)}
+   }
+  }catch{status('Browser storage unavailable. Changes last only in this tab.',true)}
+  writeForm(draft);
+  window.dispatchEvent(new Event('draftchange'))
+ }
+ function saveDraft(){
+  const data=readForm();
+  el('Title').setCustomValidity(data.title?'':'Enter a title.');
+  if(!el('Draft').reportValidity())return false;
+  if(training)return !!user;
+  try{
+   const current=localStorage.getItem(key);
+   if(current!==(original??null)){conflict();return false}
+   const raw=JSON.stringify({version:1,...data});
+   localStorage.setItem(key,raw);
+   original=raw;
+   status('Saved in this browser')
+  }catch{status('Session only. This browser could not save your show. Keep a separate copy.',true)}
+  draft=data;
+  window.dispatchEvent(new Event('draftchange'));
+  return true
+ }
  const page=i=>{
   ['Login','Draft','Verify'].forEach((x,n)=>el(x).hidden=i!==n);
-  el('Step').textContent='0'+(i+1)+' / 03  ·  CONCERT REHEARSAL';
-  el('Heading').textContent=['Who’s operating tonight?','YouTube broadcast draft','Pre-service checklist'][i];
-  el('Intro').textContent=['Practice with a demo profile. Use the PIN shown below, never your own.','Prepare an offline draft. Nothing is sent to YouTube.','Practice your checks before starting the simulated clock.'][i];
+  el('Step').textContent=training?'0'+(i+1)+' / 03  ·  PIN PRACTICE':'0'+i+' / 02  ·  LOCAL SHOW';
+  el('Heading').textContent=['Who’s operating tonight?',training?'Practice show':'Show details','Pre-service checklist'][i];
+  el('Intro').textContent=training?'Demo profile exercise. Changes here do not replace your local show.':i===1?'Prepare your local show. These details stay on this device.':'Review the show, enter your name and confirm each item before starting.';
   el('Out').hidden=!user;
+  el('Training').textContent=training?'Return to local show':'Practice with demo PIN';
+  el('Storage').hidden=training;
+  el('Save').hidden=training;
+  el('Save').parentElement.previousElementSibling.hidden=training;
+  el('Review').textContent=training?'Review practice checklist →':'Save & review checklist →';
+  el('Timing').hidden=training;
+  el('Operator').readOnly=training;
   el('Heading').focus({preventScroll:true});
   if(el('Heading').getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
  };
@@ -146,10 +233,10 @@ https://www.thedoorhobbs.com</textarea>
   if(pin.value!==team[chosen][1]){pin.value='';el('Error').textContent='Try the demo PIN shown above.';pin.focus();return}
   user={name:team[chosen][0],admin:chosen!==0};pin.value='';
   el('Out').textContent=user.name+' · Sign out';
-  el('Record').disabled=!user.admin;el('RecordHint').textContent=user.admin?'Admin setting for this rehearsal.':'Only an administrator can change this setting.';
+  el('Operator').value=user.name;
   page(1)
  };
- el('Out').onclick=()=>{user=null;select(0);clearSign();page(0)};
+ el('Out').onclick=()=>{user=null;el('Operator').value='';select(0);clearSign();page(0)};
  el('Replace').onclick=()=>el('File').click();
  const reset=()=>{el('Image').removeAttribute('src');el('Image').hidden=el('Reset').hidden=true;if(url)URL.revokeObjectURL(url);url='';el('File').value='';el('FileError').textContent=''};
  el('Reset').onclick=reset;
@@ -160,30 +247,62 @@ https://www.thedoorhobbs.com</textarea>
    el('Image').src=url;el('Image').hidden=el('Reset').hidden=false
  };
  function refresh(){
-  let n=checks.filter(a=>a.checked).length;
-  el('Count').textContent=n+' / '+checks.length;el('Sign').disabled=!ready||n!==checks.length;
+  const s=window.setupStatus(),n=checks.filter(a=>a.checked).length;
+  el('Count').textContent=n+' / '+checks.length;
+  el('Sign').disabled=!ready||!s.name||n!==checks.length;
   el('Sign').hidden=!!stamp;el('Arm').hidden=!stamp;
-  el('Signed').textContent=stamp?user.name+' signed at '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  el('Signed').textContent=stamp?s.name+' signed at '+new Date(stamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  el('Arm').textContent=training?'Start practice →':s.scheduled?'Schedule opening →':'Start announcements →';
+  el('When').textContent=training?'Practice at 60× speed. Local clips play at 1×.':s.scheduled?
+   'Keep this tab open and the device awake. Announcements start at 6:50 PM in Hobbs and countdown starts at 6:55 PM.':
+   'Start now at normal speed. The countdown follows five minutes of announcements.'
  }
  function clearSign(){stamp=null;checks.forEach(a=>a.checked=false);refresh()}
  checks.forEach(a=>a.onchange=()=>{stamp=null;refresh()});
  function recheck(){
-   let entries=[['Profile selected',!!user],['Title entered',!!el('Title').value.trim()],['Canvas support',!!document.createElement('canvas').getContext('2d')],['Schedule simulator',typeof window.studio?.arm==='function']];
+   const entries=[['Show title',!!el('Title').value.trim()],['Canvas support',!!document.createElement('canvas').getContext('2d')],['Opening controls',typeof window.studio?.arm==='function']];
    ready=entries.every(a=>a[1]);
    el('Automatic').innerHTML=entries.map(([label,ok])=>'<div class="su-status">'+label+(ok?'<span class="su-good">✓ Ready':'<span class="su-warn">Unavailable')+'</span></div>').join('');
    if(!ready)stamp=null;refresh()
  }
+ el('Training').onclick=()=>{
+  if(!training)localInput=readForm();
+  training=!training;
+  user=null;select(0);reset();
+  el('Operator').value='';el('Start').value='now';
+  writeForm(training?sample:localInput);clearSign();page(training?0:1)
+ };
  el('Recheck').onclick=recheck;
- el('Title').oninput=()=>el('Title').setCustomValidity('');
+ el('Operator').oninput=el('Start').onchange=()=>{stamp=null;refresh()};
+ el('Draft').oninput=()=>{
+  el('Title').setCustomValidity('');
+  if(!training&&el('Reload').hidden)status('Unsaved changes',true);
+  clearSign()
+ };
+ el('Save').onclick=saveDraft;
+ el('Reload').onclick=()=>{clearSign();restore();page(1)};
  el('Draft').onsubmit=e=>{
-   e.preventDefault();if(!user)return;
-   const s=window.setupStatus();if(!s.title){el('Title').setCustomValidity('Enter a title.');el('Title').reportValidity();return}
-   el('Meta').textContent=s.title+'  ·  '+s.name+'  ·  '+el('Audience').value;
+   e.preventDefault();if(!saveDraft())return;
+   const s=window.setupStatus();
+   el('Meta').textContent=s.title+'  ·  '+s.showDate+'  ·  '+s.audience;
    clearSign();recheck();page(2)
  };
  el('Back').onclick=()=>{clearSign();page(1)};
- el('Sign').onclick=()=>{recheck();if(user&&ready&&checks.every(a=>a.checked)){stamp=new Date().toISOString();refresh()}};
- el('Arm').onclick=()=>{recheck();if(user&&stamp&&ready){const {name,title,record}=window.setupStatus();window.studio.arm({name,title,record})}};
+ el('Sign').onclick=()=>{
+  recheck();
+  if(!el('Sign').disabled){stamp=new Date().toISOString();refresh()}
+ };
+ el('Arm').onclick=()=>{
+  recheck();
+  if(!stamp||el('Sign').disabled)return;
+  if(window.studio.arm(window.setupStatus())!==false)clearSign()
+ };
+ window.addEventListener('storage',e=>{
+  if(e.key!==key&&e.key!==null)return;
+  if(e.newValue!==original)conflict()
+ });
+ window.addEventListener('pageshow',e=>{if(e.persisted)clearSign()});
+ restore();page(1);
 })();
 </script>
 </section>

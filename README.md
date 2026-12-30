@@ -32,4 +32,4 @@ Keep repository access limited to invited contributors. Demo PINs are visible ex
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) to rebuild, test and submit a change for review.
 
-See [project status](docs/STATUS.md) and [private GitHub setup](GITHUB.md).
+See [project status](docs/STATUS.md) and [private GitHub access](GITHUB.md).

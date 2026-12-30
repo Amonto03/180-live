@@ -1,23 +1,25 @@
-# Put the project on GitHub
+# 180 Live on GitHub
 
-The project owner needs a GitHub account. Use https://github.com/signup if needed. Complete sign-in yourself. Do not paste tokens, verification codes, passwords or stream keys into chat.
+The private project lives at https://github.com/Amonto03/180-live. Anthony owns the repository. Repository access and the operator profiles demonstrated in 180 Live are independent.
 
-## Publish from a Mac using GitHub CLI
+## Open a working copy
 
-The downloaded package includes a local repository with its commit history. Extract the ZIP first. Open the 180-live folder in Codex. If you use Terminal, run these commands from that same folder. Use GitHub CLI from https://cli.github.com/ and Git from the Mac developer tools.
+1. Sign in to GitHub with your own account. If you are a contributor, accept the owner's invitation.
+2. In GitHub Desktop, choose File → Clone Repository and select Amonto03/180-live. Alternatively use the authenticated GitHub CLI command below.
+3. Open the cloned 180-live folder in Codex. Start with AGENTS.md and docs/STATUS.md. Open 180-Live.html locally to rehearse.
 
-1. Check the project before sharing it. Use a private repository. The church plan contains equipment details and team names.
-2. Run `gh auth login --web --git-protocol https` if you have not already signed in. Confirm your account with `gh auth status`.
-3. Verify that `git status` is clean and `git remote -v` has no unexpected destination.
-4. Run `gh repo create 180-live --private --source=. --remote=origin --push` once, if no such repository exists.
-5. Check the repository on GitHub, confirm the Private label and verify the files on main. Under Settings, choose Collaborators and invite the correct GitHub usernames.
+```sh
+gh repo clone Amonto03/180-live
+cd 180-live
+git status
+```
 
-If the name is taken, stop and check ownership and contents before linking any remote. Do not force push. If you already have an empty private repository, add its HTTPS URL with `git remote add origin URL` and use `git push -u origin main`.
+Work on a branch, run the tests and open a pull request as described in CONTRIBUTING.md. The private repository includes the team's project plan. Keep credentials, personal chat exports and raw concert footage outside it.
 
-## GitHub Desktop alternative
+## Invite a teammate
 
-Sign in to GitHub Desktop. Use File → Add Local Repository and choose the extracted 180-live folder. Choose Publish repository and keep the repository private. If the folder lacks its hidden .git history, restore the bundle using the steps below.
+The repository owner can open repository Settings → Collaborators and select the intended GitHub account. Confirm the username and access before inviting. Avoid sharing passwords or login codes. Only authorized project contributors should have access.
 
-## Restoring the included history
+## Keep context current
 
-The sibling 180-live.bundle file is an offline Git backup. From its parent directory run `git clone 180-live.bundle 180-live-restored`. Remove the clone's local bundle remote with `git -C 180-live-restored remote remove origin`. Open 180-live-restored and publish as above. Do not commit the bundle.
+When a change lands, update docs/STATUS.md with what works, what has been tested and the next task. The long-term proposal in docs is separate from the runnable offline build. The initial local draft was also distributed with its original Git history in a separate backup bundle. Start new work from the GitHub clone.

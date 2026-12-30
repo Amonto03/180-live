@@ -65,9 +65,26 @@ def check(browser, phone):
     assert not page.evaluate('fixture.calls.length'), 'Discovery opened a device before Connect'
     if not phone:
         expect(loc('#iphoneConnect')).to_be_disabled()
+        expect(loc('#iphoneNote')).to_contain_text('wirelessly')
+        expect(loc('#iphoneVideo')).to_have_value('')
+        expect(loc('#iphoneVideo option')).to_have_count(2)
+        print('PASS: built-in camera listed without silent selection or capture')
+        # No devicechange. Simulate macOS adding a phone to the list later.
+        page.evaluate("""() => {
+            const api=navigator.mediaDevices
+            const initial=api.enumerateDevices
+            api.enumerateDevices=async()=>[...await initial(),
+              {label:"Booth iPhone Camera",kind:"videoinput",deviceId:"phone"},
+              {label:"Booth iPhone Microphone",kind:"audioinput",deviceId:"mic"}]
+        }""")
+        expect(loc('#iphoneVideo')).to_have_value('phone',timeout=8000)
+        expect(loc('#iphoneAudio')).to_have_value('mic')
+        expect(loc('#iphoneConnect')).to_be_enabled()
+        assert not page.evaluate('fixture.calls.length')
+        page.click('#iphoneClose')
         assert not errors, errors
         page.close()
-        print('PASS: built-in devices only, Connect disabled and no capture')
+        print('PASS: delayed wireless discovery without Refresh, devicechange or capture')
         return
 
     # Simulate a first visit with device labels withheld until permission.

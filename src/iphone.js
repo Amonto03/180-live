@@ -5,7 +5,7 @@
  const connect=$('iphoneConnect'), grant=$('iphoneGrant'), disconnect=$('iphoneDisconnect')
  const note=s=>txt('iphoneNote',s)
  const isPhone=d=>/iphone|continuity camera/i.test(d.label)&&!/desk view/i.test(d.label)
- let revision=0,busy=false,cancelPending
+ let revision=0,busy=false,cancelPending,retry,inventory
  function lock(){
   return nativeSelected||recording.active||audioPending||source==='waiting'
  }
@@ -16,29 +16,31 @@
   disconnect.disabled=busy||recording.active
   videoList.disabled=audioList.disabled=busy
  }
- function fill(select,items,kind){
+ function fill(select,named,kind){
   const old=select.value
-  const named=items.filter(d=>d.kind===kind+'input'&&d.deviceId&&d.deviceId!=='default'&&d.label)
   const matches=named.filter(isPhone)
   select.replaceChildren(new Option(kind==='video'?'Choose iPhone Camera':'Choose microphone',''))
   for(const d of matches)select.add(new Option(d.label,d.deviceId))
-  if(kind==='video'){
-   // A renamed phone can appear as e.g. “Booth Camera”. Offer an
-   // explicit choice without ever auto-selecting a nonmatching camera.
-   const other=document.createElement('optgroup')
-   other.label='Other names (renamed iPhone)'
-   for(const d of named)if(!isPhone(d)&&!/built.in|facetime|desk view/i.test(d.label))other.append(new Option(d.label,d.deviceId))
-   if(other.children.length)select.append(other)
-  }
-  if(kind==='audio'){
-   for(const d of named)if(!isPhone(d))select.add(new Option(d.label,d.deviceId))
-   select.add(new Option('Video only','silent'))
-  }
-  if([...select.options].some(o=>old&&o.value===old))select.value=old
+  // A renamed phone can appear as “Booth Camera”. Show all named
+  // devices, but never pick another camera on the operator's behalf.
+  const other=document.createElement('optgroup')
+  other.label=kind==='video'?'Other cameras visible to Chrome':'Other microphones'
+  for(const d of named)if(!isPhone(d))other.append(new Option(d.label,d.deviceId))
+  if(other.children.length)select.append(other)
+  if(kind==='audio')select.add(new Option('Video only','silent'))
+  if(old)select.value=[...select.options].some(o=>o.value===old)?old:''
   else if(matches.length===1)select.value=matches[0].deviceId
  }
- async function scan(){
+ function stopScan(){
+  clearTimeout(retry)
+  retry=null
+ }
+ function rescan(){
+  if(dialog.open&&!busy&&!document.hidden)scan(true)
+ }
+ async function scan(background=false){
   if(busy||!dialog.open)return
+  stopScan()
   const id=++revision
   controls()
   if(lock()){
@@ -47,21 +49,38 @@
   }
   if(!devices?.getUserMedia){note('Open Studio in Chrome on your Mac and allow camera access.');return}
   let all
-  try{all=await devices.enumerateDevices()}catch{all=[]}
+  try{all=await devices.enumerateDevices()}catch{
+   if(id===revision&&dialog.open)note('Chrome could not list cameras. Check permissions and click Refresh.')
+   return
+  }
   if(id!==revision||!dialog.open)return
-  fill(videoList,all,'video')
-  fill(audioList,all,'audio')
-  const hidden=kind=>!all.some(d=>d.kind===kind+'input'&&d.label&&d.deviceId)
-  grant.hidden=!hidden('video')&&!hidden('audio')
-  $('iphoneChoices').hidden=hidden('video')&&!videoList.value
-  if(inputs.video?.iphone)note('iPhone connected. To use another device, choose it below.')
-  else if(!grant.hidden)note('Allow Chrome to list devices. This briefly activates the default inputs, then releases them. Nothing is recorded.')
-  else if(!videoList.value)note(videoList.options.length>1?'Choose your iPhone below.':'No iPhone camera detected. Try a USB cable, then Refresh.')
-  else note(audioList.value?'Ready for Preview. Check the selected devices below.':'Choose a microphone or select Video only.')
+  const named=kind=>all.filter(d=>d.kind===kind+'input'&&d.deviceId&&d.deviceId!=='default'&&d.label)
+  const cameras=named('video'),mics=named('audio')
+  const phone=cameras.some(isPhone)
+  // Wireless devices can arrive after enumeration with no devicechange
+  // event. Don't rebuild a dropdown while its contents are unchanged.
+  const signature=JSON.stringify([...cameras,...mics].map(d=>[d.kind,d.deviceId,d.label]))
+  const changed=signature!==inventory
+  if(changed){
+   inventory=signature
+   fill(videoList,cameras,'video')
+   fill(audioList,mics,'audio')
+  }
+  grant.hidden=!!cameras.length&&!!mics.length
+  $('iphoneChoices').hidden=!cameras.length
+  if(!background||changed){
+   if(inputs.video?.iphone)note('iPhone connected. To use another device, choose it below.')
+   else if(!cameras.length)note('Allow Chrome to list devices. This briefly activates the default inputs, then releases them. Nothing is recorded.')
+   else if(!phone&&!videoList.value)note('Looking for your iPhone wirelessly… Chrome lists '+cameras.length+(cameras.length===1?' camera.':' cameras.')+' If you renamed your phone, choose it under Camera.')
+   else if(!videoList.value)note('Choose your iPhone below.')
+   else note(audioList.value?'Ready for Preview. Check the selected devices below.':'Choose a microphone or select Video only.')
+  }
   controls()
+  if(!inputs.video?.iphone&&(!phone||!audioList.value))retry=setTimeout(rescan,2000)
  }
  grant.onclick=async()=>{
   if(busy||lock())return
+  stopScan()
   busy=true
   const id=++revision
   controls()
@@ -81,6 +100,7 @@
   const cameraID=videoList.value,micID=audioList.value
   const sound=micID!=='silent'
   if(!cameraID||!micID)return
+  stopScan()
   const namedPhone=isPhone(videoList.selectedOptions[0])
   const id=++revision
   busy=true
@@ -153,6 +173,7 @@
  }
  videoList.onchange=audioList.onchange=controls
  click('iphone',()=>{
+  inventory=null
   dialog.showModal()
   videoList.replaceChildren()
   audioList.replaceChildren()
@@ -160,10 +181,12 @@
   note('Looking for your iPhone…')
   scan()
  })
- click('iphoneRefresh',scan)
+ click('iphoneRefresh',()=>scan())
  click('iphoneClose',()=>dialog.close())
  click('iphoneDisconnect',()=>{if(inputs.video?.iphone&&!recording.active){cameraOff();dialog.close()}})
  function discard(){
+  stopScan()
+  inventory=null
   revision++
   busy=false
   cancelPending?.()
@@ -171,5 +194,7 @@
  }
  dialog.addEventListener('close',discard)
  window.addEventListener('pagehide',discard)
- devices?.addEventListener?.('devicechange',scan)
+ devices?.addEventListener?.('devicechange',rescan)
+ document.addEventListener('visibilitychange',rescan)
+ window.addEventListener('focus',rescan)
 })()

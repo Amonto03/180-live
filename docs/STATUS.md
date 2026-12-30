@@ -12,7 +12,7 @@ Studio and Present still share one browser process. The public site opens direct
 
 ## iPhone demo on Mac
 
-The MVP uses Apple Continuity Camera through desktop Chrome. Studio’s **iPhone Camera** control selects named camera and audio devices, with an explicit permission step when labels are hidden. The phone enters Preview and a 10-second audio sample requires a manual TAKE. A paired mic stops when its camera is lost. Chromium tests use synthetic hardware with substituted device labels. Verify actual macOS discovery, permissions and sync on the Mac.
+The MVP uses Apple Continuity Camera through desktop Chrome. Studio’s **iPhone Camera** control selects named camera and audio devices, with an explicit permission step when labels are hidden. The phone enters Preview and a 10-second audio sample requires a manual TAKE. A paired mic stops when its camera is lost. The dialog lists all named cameras and checks for late arrivals every two seconds while waiting in the foreground. Chromium tests use synthetic hardware with substituted device labels and cover delayed discovery without a device change event, no automatic capture and no automatic selection of the built-in camera. Verify actual macOS discovery, permissions and sync on the Mac.
 
 Blackmagic remains a separate input. Direct streaming at 0.0 Mb/s after connecting is unresolved on the physical phone. Receiver 5 development is preserved on the separate feature/blackmagic-receiver-5 branch. The demo needs no receiver install.
 

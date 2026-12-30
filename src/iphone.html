@@ -14,7 +14,7 @@
 </style>
 <dialog id="iphoneDialog" aria-labelledby="iphoneTitle">
  <div class="lrow apart"><h2 id="iphoneTitle">iPhone Camera</h2><button id="iphoneClose">Close</button></div>
- <p>Use Apple Continuity Camera. Quit Blackmagic Camera, lock the iPhone and place it sideways near your Mac with the rear cameras facing the scene.</p>
+ <p>For wireless Continuity Camera, turn on Wi-Fi and Bluetooth on both devices. Close Blackmagic Camera, lock the iPhone and keep it steady sideways near your Mac.</p>
  <p id="iphoneNote" role="status"></p>
  <button id="iphoneGrant" hidden>Allow camera &amp; microphone</button>
  <div id="iphoneChoices" hidden>
@@ -22,7 +22,7 @@
   <label>Microphone<select id="iphoneAudio"></select></label>
   <p>Connect replaces the selected inputs. Check the picture and level before TAKE. Speakers stay silent.</p>
  </div>
- <details><summary>iPhone missing?</summary><p>Use the same Apple Account on both devices. Turn on Wi-Fi and Bluetooth, or connect with a USB cable and trust the Mac. On iPhone, check Settings → General → AirPlay &amp; Continuity → Continuity Camera. Then click Refresh.</p></details>
+ <details><summary>iPhone missing?</summary><p>On the Mac, open <b>QuickTime Player → File → New Movie Recording</b>. Check the arrow next to Record for your iPhone. Quit QuickTime before returning here. If it’s missing there too, check <b>Settings → General → AirPlay &amp; Continuity → Continuity Camera</b> on your iPhone. Both devices need the same Apple Account with two-factor authentication. Stop Personal Hotspot, Internet Sharing, AirPlay and Sidecar. <a href="https://support.apple.com/en-us/102546" target="_blank" rel="noreferrer">Apple’s wireless setup guide</a></p></details>
  <div class="lrow apart foot">
   <button id="iphoneRefresh">Refresh</button>
   <button id="iphoneDisconnect" hidden>Disconnect</button>

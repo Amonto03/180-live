@@ -17,3 +17,9 @@ Mac/RehearsalBuild.*/
 Private/
 *Conversation*
 *Rehearsal*.txt
+
+# Local Cloudflare tools and private Present backups
+.wrangler/
+.dev.vars*
+node_modules/
+180-Present-*.json

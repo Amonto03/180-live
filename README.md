@@ -28,9 +28,13 @@ A private rehearsal tool for the ONE80 media team. One volunteer can practice sw
 
 The [production plan](docs/180-Live-Plan.md) and [illustrated proposal](docs/180-Church-Production-Plan.pdf) describe longer-term goals. The demo cannot verify a real audio route, image quality, internet connection or broadcast readiness.
 
+## Private remote rehearsal
+
+See the [Cloudflare setup guide](cloudflare/README.md) for the protected test site. Cloudflare serves the rehearsal app. Slide edits stay on each device. Use a backup to move a rundown between the offline app and the test site.
+
 ## Privacy and development
 
-Keep repository access limited to invited contributors. Demo PINs are visible examples and provide no account security. Use sample data only. The browser may retain edited slides locally. Keep private media, rehearsal logs, credentials, personal conversations and live event records out of version control.
+Keep repository access limited to invited contributors. Demo PINs are visible examples and provide no account security. Use sample data only. Present saves committed edits in the current browser when storage is available. Use **Backups** to download and restore cues and slides. Keep private media, rehearsal logs, credentials, personal conversations and live event records out of version control.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) to rebuild, test and submit a change for review.
 

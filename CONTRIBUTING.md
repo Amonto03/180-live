@@ -43,3 +43,11 @@ The browser check exercises navigation, switching, presentation cues, simulated 
 ## Managed Chromium environments
 
 If browser policy blocks local file navigation, use `CHROME=/usr/bin/chromium python3 check.py 180-Live.html --in-memory` with the installed Chromium path. This loads the rebuilt document into a blank page without a server. It tests rendering and controls under the document’s content policy. Repeat the standard file check separately to cover launch from disk. Verify saved slide edits across a restart on the target browser.
+
+## Additional reliability checks
+
+Rebuild with `python3 build.py` first. Use the same Chromium executable as for `check.py`.
+
+- `python3 check_present.py` runs the built page on a Playwright-intercepted origin and a temporary browser profile. It closes and reopens Chromium to check local saves without a server.
+- `python3 check_live.py` requires FFmpeg with libvpx to generate a temporary silent video. It tests failure handling and intro completion in memory.
+- `node --test cloudflare/check.mjs` checks the Worker offline with Node 22 or newer. Follow the [private deployment guide](cloudflare/README.md) for the branch workflow.

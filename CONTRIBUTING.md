@@ -39,3 +39,7 @@ The browser check exercises navigation, switching, presentation cues, simulated 
 2. Review `git diff --cached --stat` and `git diff --cached` for accidental data and unrelated changes. Check the source image independently if it changed.
 3. Commit the focused change. Verify that the remote points to the team's private repository before pushing the feature branch.
 4. Open a pull request to the default branch. Describe the volunteer task affected, your test steps and results, remaining risks and how to undo the change. Use sample-only screenshots. Request a second review before merging.
+
+## Managed Chromium environments
+
+If browser policy blocks local file navigation, use `CHROME=/usr/bin/chromium python3 check.py 180-Live.html --in-memory` with the installed Chromium path. This loads the rebuilt document into a blank page without a server. It tests rendering and controls under the document’s content policy. Repeat the standard file check separately to cover launch from disk. Verify saved slide edits across a restart on the target browser.

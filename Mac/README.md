@@ -18,7 +18,7 @@ Each build has a unique folder. No administrator privileges, network service, pa
 
 - The app launches with a sample and the camera off. Open the macOS **Camera** menu and choose a source. macOS requests permission the first time. If declined, keep practicing with the sample or use System Settings → Privacy & Security → Camera.
 - Select a camera, capture device or compatible iPhone that macOS lists. Check the selected source in the title bar and choose Camera in the Studio panel to preview its picture. An ATEM input may show its program output rather than just the iPhone.
-- Select **Camera → Stop Camera • Use Sample** to release the source. Do this before testing other applications. A disconnected camera or 12 seconds without frames stops capture and sends the camera fault to the simulator. Reconnect, select the device again, and use the simulator’s recovery controls before returning to the simulated program.
+- Select **Camera → Stop Camera • Use Sample** to release the source. Do this before testing other applications. A disconnected camera or 12 seconds without frames stops capture and sends the camera fault to the simulator. Reconnect and select the device again. Verify the moving picture in Preview, then press TAKE. Help’s Restore inputs clears simulated faults only. Selecting a new source or switching back to the sample also requires TAKE.
 - The preview uses a throttled JPEG path up to 10 frames per second with a maximum long edge of 960 pixels. It is for testing framing only. It cannot establish 4K image quality, audio sync or broadcast performance. The browser-only version has no Mac camera menu.
 
 ## First test on the Mac
@@ -27,4 +27,4 @@ Verify the rehearsal banner and confirm the Mac is not mirroring the booth displ
 
 The launcher permits navigation only to its bundled file. The page’s content policy blocks remote resources and connections. The file picker lets you select local images and movies. Use local files rather than cloud placeholders to stay offline.
 
-The Swift launcher needs a build and playback test on the actual Mac. No prebuilt executable is included.
+Follow the [off-air camera checklist](TESTING.md) on the actual Mac. No prebuilt executable is included.

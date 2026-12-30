@@ -10,6 +10,13 @@ The portable browser build runs the Studio, 180 Present, Setup, Help and Setting
 - The schedule, recording indicator, internet, audio and phone alerts are simulated. There is no online service. The demo's visible PINs are not security.
 - The timeline estimates from early planning were provisional. No Saturday broadcast readiness has been established.
 
+## Camera recovery and Present cues
+
+- A Mac source change or disconnect now blocks camera scenes until a picture decodes or the operator explicitly selects the sample. Verify Preview and press TAKE. Reset, re-arming and Help’s simulated Restore inputs cannot approve a recovered picture. A healthy, approved source still follows the normal opening.
+- Present displays camera warnings and cue results. A disabled Present → Live link lets the room advance without changing the prepared slide or Program.
+- Rebuilt with `python3 build.py`. Linux Chromium passed `CHROME=/usr/bin/chromium python3 check.py 180-Live.html --in-memory` including generated JPEG frames, delayed callbacks, loss during Worship and the intro, room continuity, reset, re-arming and sample selection. No HTTP or HTTPS requests or uncaught page errors were observed. All five views had zero horizontal overflow at 390 px.
+- Managed Chromium blocked direct file navigation. File launch and persistent storage still need checking. The simulated bridge exercises JavaScript only. The changed Swift launcher is uncompiled here. Follow the [off-air Mac checklist](../Mac/TESTING.md) before using a physical camera.
+
 ## Next work on the church Mac
 
 1. Build the Mac app locally. Confirm Swift compiler diagnostics, camera permissions, framing, disconnect and manual recovery. Keep the existing booth configuration and all production apps intact.

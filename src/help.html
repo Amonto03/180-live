@@ -174,8 +174,8 @@
  root.querySelectorAll('[data-fault]').forEach(b=>b.onclick=()=>{
   const k=b.dataset.fault;
   if(k!=='restore'){el('topic').value=k;reset()}
-  el('training').textContent=k==='restore'?'Inputs restored. Check Preview before using TAKE.':'Practice fault selected · '+b.textContent;
   window.studio.fault(k);
+  el('training').textContent=k==='restore'?'Simulated inputs restored. '+window.studio.cameraNotice():'Practice fault selected · '+b.textContent;
  });
  reset();
 })();

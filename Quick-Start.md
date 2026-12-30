@@ -18,7 +18,9 @@ For the complete workflow, select **Setup**. Choose **Operator 01**, enter demo 
 
 ## 3. Practice recovery
 
-With Camera in Program, open **Help** and choose **Camera loss**. Check Studio for the standby graphic. In Help, choose **Restore inputs**. Verify the picture in Preview before selecting **Take camera live**.
+With Camera in Program, open **Help** and choose **Camera loss**. Check Studio for the standby graphic. In Help, choose **Restore inputs**. Verify the picture in Preview before selecting **Take camera live**. Reset and Try opening keep a recovered camera off Program until you approve it.
+
+In the Mac launcher, use the **Camera** menu to reselect a disconnected device. **Restore inputs** only clears practice faults. Check that the picture moves in Preview before TAKE. If you choose **Stop Camera • Use Sample**, verify the sample and press TAKE to use it.
 
 Try the offline guide and simulate a request to Anthony and Dominic. Choose a responder on the phone simulator and click **I’m on my way**. For an actual emergency, contact them directly.
 

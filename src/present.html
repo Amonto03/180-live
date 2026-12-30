@@ -37,6 +37,7 @@
 #present .pmonitor canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #present .pmonitor span{position:absolute;left:8px;top:8px;padding:4px 8px;color:#06180d;background:#62e5a1;font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:5px}
 #present .pgm span{background:#c92d41;color:white}
+#present #p-camera{background:#392619;color:#ffc881;border-radius:8px;padding:12px;font-size:14px}
 #present .pfeature{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:220px;background:linear-gradient(140deg,#102a4b,#121925 72%);padding:24px;border-radius:14px;border:1px solid var(--pl);gap:14px}
 #present .pfeature strong{font-size:clamp(18px,2.5vw,36px);overflow-wrap:anywhere;max-width:100%}
 #present .pfeature .psmall{max-width:350px}
@@ -78,6 +79,7 @@
 <div class="pkicker">Output previews</div>
 <div class="pmonitor"><canvas id="p-room" width="640" height="360" aria-label="Simulated concert screens"></canvas><span>CONCERT SCREENS · 1 + 2</span></div>
 <div class="pmonitor pgm"><canvas id="p-program" width="640" height="360" aria-label="Simulated YouTube program"></canvas><span>YOUTUBE · PROGRAM</span></div>
+<div id="p-camera" role="alert" hidden></div>
 <div class="psmall">Choosing a rundown item opens its controls. Use a slide or cue button to send it. Check Preview in Live before pressing TAKE.</div>
 </div>
 </div>
@@ -105,8 +107,8 @@
  function send(n){
    const a=item();if(!window.studio){msg('Studio link unavailable.');return}
    if(slidesFor(a.s)){if(n<0||n>=a.slides.length)return;current=n;window.studio.lyrics(a.slides[n])}
-   window.studio.cue(a.s);
-   drawSelection();msg((slidesFor(a.s)?'Slide '+(current+1):a.name)+' cued. Check Live for any pending transition.');
+   const result=window.studio.cue(a.s)||'Check Preview in Studio.';
+   drawSelection();msg((slidesFor(a.s)?'Slide '+(current+1):a.name)+' · '+result);
  }
  function drawSelection(){
    [...q('content').querySelectorAll('.ptile')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
@@ -151,7 +153,12 @@
   if(mode==='add')index=cues.length;cues[index]={name,s,slides};q('modal').close();choose(index,'Saved. Cue the item when ready.');save();
  };
  window.presentCue=s=>{if(item().s===s)return;const i=cues.findIndex(a=>a.s===s);if(i>=0)choose(i,'Selected from 180 Live.')};
- function draw(){if(root.getClientRects().length&&window.studio?.draw){for(const id of ['room','program'])window.studio.draw(q(id),id)}}
+ function draw(){
+   if(!root.getClientRects().length||!window.studio?.draw)return;
+   const notice=window.studio.cameraNotice?.()||'',banner=q('camera');
+   if(banner.textContent!==notice){banner.textContent=notice;banner.hidden=!notice}
+   for(const id of ['room','program'])window.studio.draw(q(id),id);
+ }
  setInterval(draw,160);choose(index);
 })();
 </script>

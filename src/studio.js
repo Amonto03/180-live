@@ -11,6 +11,29 @@ const rules={},presetBtns=[],sceneBtns=[]
 let pending='We lift our voices\nin this place',lyric=pending,roomText=pending,liveText=pending
 let time=0,phase='idle',paused=false,elapsed=0,record=true,sim=false,recover=false,failed=new Set(),last=performance.now(),fromPresent=false,history=[],toastId
 const isCam=s=>['Worship','Camera','Slides + Cam'].includes(s)
+// Keep physical availability independent of the Help simulator.
+let source='sample'
+const unavailable=()=>failed.has('camera')||source==='waiting'||source==='lost'
+function cameraNotice(){
+ if(source==='lost')return 'Camera lost · reconnect and select it in the Mac Camera menu, or choose Use Sample'
+ if(source==='waiting')return 'Waiting for a picture from the Mac camera'
+ if(failed.has('camera'))return 'Camera loss simulated · restore in Help'
+ if(!recover)return ''
+ return isCam(preview)?'Check the picture in Studio Preview before TAKE':'Camera ready · select Camera in Studio and verify before TAKE'
+}
+function blockCamera(){
+ recover=false
+ fadeStart=-10000
+ if(isCam(program))program='Standby'
+ refresh()
+}
+function previewCamera(){
+ if(unavailable())return
+ recover=true
+ pShot=0
+ pick('Camera')
+ log('Camera source ready · waiting for TAKE')
+}
 function log(s){history.unshift(new Date().toLocaleTimeString()+'  '+s);let li=document.createElement('li');li.textContent=s;$('log').prepend(li);if($('log').children.length>6)$('log').lastChild.remove()}
 function toast(s){txt('toast',s);$('toast').hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>$('toast').hidden=true,3000)}
 function go(id){page=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===id));window.scrollTo(0,0);if(id==='live')render()}
@@ -22,7 +45,7 @@ function draw(canvas,mode,idx){
  const rect=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
  const words=(s,y,size=52,col='white',x=480,style='bold',max=850)=>{ctx.fillStyle=col;ctx.font=style+' '+size+'px Arial';ctx.textAlign=x===480?'center':'left';ctx.fillText(s,x,y,max)}
  let grad=ctx.createLinearGradient(0,0,960,540);grad.addColorStop(0,'#061327');grad.addColorStop(.6,'#0c4079');grad.addColorStop(1,'#081124');rect(0,0,960,540,grad)
- const photo=()=>{if(failed.has('camera')){words('CAMERA OFFLINE',290);return}drawImage(ctx,camera||media.photo||sample,...frames[n])}
+ const photo=()=>{if(unavailable()){words('CAMERA OFFLINE',290);return}drawImage(ctx,camera||media.photo||sample,...frames[n])}
  let text=mode==='room'?roomText:mode==='preview'?pending:liveText
  if(scene==='Camera'||scene==='Worship'){
   photo()
@@ -48,11 +71,11 @@ function draw(canvas,mode,idx){
 }
 function duration(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function pick(s,manual=true){if(!s)return;preview=s;fromPresent=!manual;if(manual)pending=lyric;$('presets').hidden=s!=='Camera';refresh()}
-function roomCue(s){if(s==='Camera'||s==='Standby')return;room=s==='Worship'||s==='Slides + Cam'?'Slides':s;roomText=pending}
+function roomCue(s,text=pending){if(s==='Camera'||s==='Standby')return;room=s==='Worship'||s==='Slides + Cam'?'Slides':s;roomText=text}
 function take(force=false){
- if(isCam(preview)&&failed.has('camera')){toast('Restore the camera in Help first.');return}
+ if(isCam(preview)&&(unavailable()||(force&&recover))){toast(cameraNotice());return}
  if(!force&&['armed','ads','intro'].includes(phase)){if(!confirm('Override the automatic opening and take Preview now?'))return;phase='manual';paused=false}
- if(transition){stored.getContext('2d').drawImage($('prog'),0,0);fadeStart=performance.now()}
+ if(transition){render();stored.getContext('2d').drawImage($('prog'),0,0);fadeStart=performance.now()}else fadeStart=-10000
  let old=program,oldText=liveText;[program,preview]=[preview,program]
  if(isCam(program)){[shot,pShot]=[pShot,shot];recover=false}else if(isCam(old)){pShot=shot}
  liveText=pending
@@ -71,9 +94,11 @@ function refresh(){
  txt('preName',label(preview,pShot));txt('proName',label(program,shot));txt('roomLabel',room==='Standby'?'ONE80 logo':room)
  sceneBtns.forEach((b,i)=>{b.className=program===list[i]?'on':preview===list[i]?'pr':''})
  presetBtns.forEach((b,i)=>b.className=program==='Camera'&&i===shot?'on':preview==='Camera'&&i===pShot?'pr':'')
- $('recButton').hidden=!(recover&&isCam(preview)&&!failed.has('camera'))
- $('banner').hidden=!failed.size&&!recover&&!window.acknowledged?.()
- txt('banner',[...failed].map(k=>({camera:'Camera lost · restore in Help',audio:'No soundboard signal',internet:'Network down · retrying in simulation'})[k]).concat(recover?['Camera restored in Preview · verify before TAKE']:[],window.acknowledged?.()||[]).filter(Boolean).join('   /   '))
+ $('recButton').hidden=!(recover&&isCam(preview)&&!unavailable())
+ txt('recButton',preview==='Camera'?'Take camera live':'Take '+preview)
+ const warnings=[cameraNotice(),failed.has('audio')&&'No soundboard signal',failed.has('internet')&&'Network down · retrying in simulation',window.acknowledged?.()].filter(Boolean)
+ $('banner').hidden=!warnings.length
+ txt('banner',warnings.join('   /   '))
  txt('audioStatus',failed.has('audio')?'No signal':'Simulated');render()
 }
 function render(){
@@ -93,13 +118,22 @@ labels.forEach((s,i)=>{let b=document.createElement('button');b.innerHTML='<canv
 function sliders(){['zoom','pan','tilt'].forEach((id,i)=>{$(id).value=frames[+$('framing').value][i];$(id).oninput=()=>frames[+$('framing').value][i]=+$(id).value})}
 $('framing').onchange=sliders;sliders();click('original',()=>{let i=+$('framing').value;frames[i]=orig[i].slice();sliders()})
 function fault(k){
- if(k==='restore'){if(failed.has('camera')){recover=true;pShot=0;pick('Camera')}failed.clear();log('Inputs restored');refresh();return}
+ if(k==='restore'){
+  const simulatedLoss=failed.has('camera')
+  failed.clear()
+  if(simulatedLoss)previewCamera()
+  log('Simulated inputs restored')
+  refresh()
+  return
+ }
  if(failed.has(k))return
- failed.add(k);if(k==='camera'){recover=false;if(isCam(program)){program='Standby';fadeStart=-10000}}
+ failed.add(k);if(k==='camera')blockCamera()
  log('Simulated loss · '+k);window.notifyTeam?.({camera:'Camera disconnected',internet:'Internet disconnected',audio:'No livestream audio'}[k]);refresh()
 }
 function reset(){
- phase='idle';paused=false;sim=false;time=0;elapsed=0;failed.clear();recover=false;preview='Camera';program='Camera';room='Standby';shot=0;pShot=1;fromPresent=false;fadeStart=-10000;pending=lyric;txt('eventName',name);$('presets').hidden=false
+ phase='idle';paused=false;sim=false;time=0;elapsed=0
+ failed.delete('internet');failed.delete('audio')
+ preview='Camera';program=unavailable()||recover?'Standby':'Camera';room='Standby';shot=0;pShot=1;fromPresent=false;fadeStart=-10000;pending=lyric;txt('eventName',name);$('presets').hidden=false
  for(let v of [media.intro,media.video])if(v){v.pause();v.currentTime=0}
  document.querySelector('[data-hp=clear]')?.click();refresh()
 }
@@ -108,7 +142,7 @@ function startIntro(){pick('Countdown');take(true)}
 function onEnd(){
  phase='manual'
  // A signal returning during the intro must still wait for an operator TAKE.
- if(failed.has('camera')||recover){
+ if(unavailable()||recover){
   program='Standby';room='Standby';fadeStart=-10000
   pShot=0;pick('Camera')
   log(recover?'Camera ready · waiting for approval':'Camera unavailable · Standby')
@@ -129,7 +163,7 @@ function tick(){
  txt('lstatus',sim?(failed.has('internet')?'Retrying · ':'Stream simulated · ')+(record?'REC simulated':'REC disabled'):'No public output')
  $('hold').disabled=!['armed','ads'].includes(phase);txt('hold',paused?'▶ Resume':'Ⅱ Hold')
  txt('phase',paused?'Opening held':({idle:'Saturday opening',armed:'Opening armed',ads:'Announcement loop',intro:'Countdown + intro',manual:'Manual controls'})[phase])
- txt('phaseInfo',paused?'Press Resume when ready.':({idle:'6:50 announcements · 6:55 countdown + intro',armed:'Announcements in '+duration(-time),ads:'Countdown in '+duration(300-time),intro:'Camera in '+duration((media.intro?.duration||330)-elapsed)+(media.intro?' · media plays at 1×':''),manual:'Select a scene and press TAKE.'})[phase])
+ txt('phaseInfo',paused?'Press Resume when ready.':({idle:'6:50 announcements · 6:55 countdown + intro',armed:'Announcements in '+duration(-time),ads:'Countdown in '+duration(300-time),intro:(unavailable()||recover?'Standby in ':'Camera in ')+duration((media.intro?.duration||330)-elapsed)+(media.intro?' · media plays at 1×':''),manual:'Select a scene and press TAKE.'})[phase])
  txt('quick',phase==='idle'?'Try opening':'End practice')
  $('level').style.width=(failed.has('audio')?100:28+Math.sin(now/170)*7+Math.random()*8)+'%'
  if(page==='settings')draw($('cropView'),'preset',+$('framing').value)
@@ -151,11 +185,62 @@ for(let k of ['photo','offer','logo','video','intro'])$(k+'File').onchange=e=>{
  a.onerror=()=>{URL.revokeObjectURL(u);toast('Unsupported file. Choose a different format.')};a.src=u
 }
 click('defaultMedia',()=>{reset();Object.values(urls).forEach(u=>URL.revokeObjectURL(u));media={};urls={};document.querySelectorAll('#settings input[type=file]').forEach(e=>e.value='');toast('Sample media restored')})
-window.receiveCamera=data=>{let token=++camVersion;if(!data){camera=null;return}let a=new Image();a.onload=()=>{if(token===camVersion)camera=a};a.src=data}
-window.studio={go,draw,arm,fault,lyrics(s){lyric=s;pending=s;if(!s){roomText='';if(rules[program]?.[1])liveText=''}},cue(s){
- pending=lyric;roomCue(s)
- if(rules[s]?.[1]){if(program===s&&['Worship','Slides','Slides + Cam'].includes(s)){liveText=lyric;toast('Program updated')}else{pick(s,false);toast(s+' ready in Studio')}}else toast('Room only · link off')
+window.receiveCamera=(data,state='sample')=>{
+ const token=++camVersion
+ if(!data){
+  const previous=source
+  source=state
+  camera=null
+  if(source==='sample'&&previous==='sample')return
+  blockCamera()
+  if(source==='sample')previewCamera()
+  if(source==='lost'){
+   log('Mac camera lost')
+   window.notifyTeam?.('Camera disconnected')
+  }
+  return
+ }
+ // Ignore late frames after an explicit stop or disconnect.
+ if(source!=='waiting'&&source!=='connected')return
+ const image=new Image()
+ image.onload=()=>{
+  if(token!==camVersion)return
+  camera=image
+  if(source==='waiting'){
+   source='connected'
+   previewCamera()
+   refresh()
+  }
+ }
+ image.onerror=()=>{
+  if(token===camVersion&&source==='connected'){
+   source='waiting'
+   camera=null
+   blockCamera()
+  }
+ }
+ image.src=data
+}
+window.studio={go,draw,arm,fault,cameraNotice,lyrics(s){
+ lyric=s
+ if(!s){roomText='';if(rules[preview]?.[1])pending='';if(rules[program]?.[1])liveText=''}
+},cue(s){
+ roomCue(s,lyric)
+ let result='Room only · link off'
+ if(rules[s]?.[1]){
+  if(program===s&&['Worship','Slides','Slides + Cam'].includes(s)){
+   liveText=lyric
+   result='Program updated'
+  }else{
+   pending=lyric
+   pick(s,false)
+   result=s+' ready in Studio'
+  }
+ }
+ refresh()
+ toast(result)
  log('Present · '+s)
+ return result
 }}
 log('Rehearsal started · no external outputs');go('live');refresh();setInterval(tick,65)
 })()

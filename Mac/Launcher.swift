@@ -15,7 +15,8 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate, WKUIDeleg
     private var pulse: Timer?
     private var lastImage: TimeInterval = 0
     private var sending = false
-    private var pending = false
+    private enum SourceState: String { case sample, waiting, lost }
+    private var sourceState: SourceState = .sample
     private let title = "180 Live — Rehearsal Only"
 
     static func main() {
@@ -92,7 +93,7 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate, WKUIDeleg
         let stop = menu.addItem(withTitle: "Stop Camera • Use Sample", action: #selector(stopCamera),
                                 keyEquivalent: "")
         stop.target = self
-        stop.state = camera == nil && !pending ? .on : .off
+        stop.state = sourceState == .sample ? .on : .off
         menu.addItem(.separator())
         var types: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera]
         if #available(macOS 14.0, *) {
@@ -116,14 +117,12 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate, WKUIDeleg
 
     @objc private func selectCamera(_ item: NSMenuItem) {
         guard let device = item.representedObject as? AVCaptureDevice else { return }
-        stopCamera()
-        pending = true
+        releaseCamera(.waiting)
         let token = selection
         window?.title = title + " • Requesting camera access"
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
             DispatchQueue.main.async {
                 guard let self = self, self.selection == token else { return }
-                self.pending = false
                 guard granted else {
                     self.stopCamera()
                     self.cameraMessage("Allow camera access in System Settings → Privacy & Security → Camera, or use the sample.")
@@ -169,21 +168,22 @@ final class Launcher: NSObject, NSApplicationDelegate, NSMenuDelegate, WKUIDeleg
         }
     }
 
-    @objc private func stopCamera() {
+    @objc private func stopCamera() { releaseCamera(.sample) }
+
+    private func releaseCamera(_ state: SourceState) {
         selection = UUID()
-        pending = false
+        sourceState = state
         pulse?.invalidate()
         pulse = nil
         camera?.stop()
         camera = nil
         sending = false
-        window?.title = title
-        rehearsal?.evaluateJavaScript("void window.receiveCamera?.('')", completionHandler: nil)
+        window?.title = state == .lost ? title + " • Camera lost" : title
+        rehearsal?.evaluateJavaScript("void window.receiveCamera?.('', '\(state.rawValue)')", completionHandler: nil)
     }
 
     private func cameraLost(_ reason: String) {
-        stopCamera()
-        rehearsal?.evaluateJavaScript("void window.studio?.fault?.('camera')", completionHandler: nil)
+        releaseCamera(.lost)
         cameraMessage(reason)
     }
 

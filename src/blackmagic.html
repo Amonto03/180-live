@@ -17,16 +17,38 @@
 #bm select{max-width:100%;width:100%;text-overflow:ellipsis}
 #live #bmClose{background:transparent;color:#ccd9e9}
 #live #bmStop{color:#ffafb1;border-color:#9d4549}
+#bm #bmQR{margin:10px auto;width:min(212px,80vw);height:auto;aspect-ratio:1;background:white;image-rendering:pixelated}
+#bm #bmPhone{text-align:center}
+#bm #bmPhone p{margin:7px 0}
+#bm #bmConnect{padding:0 2px}
 #bm .foot{margin-top:15px;padding-top:14px;border-top:1px solid #293747}
 </style>
 <dialog id="bm" aria-labelledby="bmTitle">
  <div class="lrow apart"><h2 id="bmTitle">Blackmagic Camera</h2><button id="bmClose">Close</button></div>
  <div id="bmSetup">
   <div class="choices">
-   <button id="bmWifi" aria-pressed="true">Mac monitor · Wi-Fi</button>
+   <button id="bmDirect" aria-pressed="true">Direct stream</button>
+   <button id="bmWifi" aria-pressed="false">Mac window</button>
    <button id="bmWired" aria-pressed="false">HDMI · USB capture</button>
   </div>
-  <div id="bmMac">
+  <div id="bmConnect">
+   <div id="bmGuide">
+    <p><b>Phone → Studio · Video + audio</b></p>
+    <ol>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
+     <li>Choose <b>Connect receiver</b> for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
+    </ol>
+    <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
+   </div>
+   <div id="bmPhone" hidden>
+    <b>Scan with your phone’s Camera</b>
+    <canvas id="bmQR" aria-label="Private phone setup QR code"></canvas>
+    <p>Download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
+    <p>Keep this code private. Reuse your saved preset next time. The code refreshes with the network.</p>
+   </div>
+  </div>
+  <div id="bmMac" hidden>
    <p>Use <a href="https://apps.apple.com/us/app/blackmagic-camera/id6449580241" target="_blank" rel="noreferrer">Blackmagic Camera</a> on both devices. Connect them to the same Wi-Fi. The Mac app requires Apple silicon and macOS 15 or later.</p>
    <ol>
     <li><b>On your phone</b>, open Settings → Remote Camera Control. Enable it, choose <b>Remote Camera</b> and set a password. Choose <b>Monitor Only</b>.</li>
@@ -45,7 +67,7 @@
   </div>
  </div>
  <div id="bmCheck" hidden>
-  <p>Check for a moving picture. Only this 16:9 crop will reach Studio. Keep the source window on the same view and size.</p>
+  <p id="bmPicture">Check for a moving picture. Only this 16:9 crop will reach Studio. Keep the source window on the same view and size.</p>
   <canvas id="bmPreview" width="960" height="540" aria-label="Blackmagic framing preview"></canvas>
   <label>Crop<input id="bmZoom" type="range" min="1" max="4" step=".01" value="1"></label>
   <label>Horizontal<input id="bmPan" type="range" min="0" max="1" step=".005" value=".5"></label>
@@ -53,7 +75,7 @@
  </div>
  <p id="bmStatus" role="status"></p>
  <div class="lrow apart foot">
-  <span class="dim">Video only · No upload</span>
+  <span class="dim" id="bmMode">H.264 + AAC · Local</span>
   <button id="bmStop" hidden>Disconnect</button>
   <button id="bmBack" hidden>Back</button>
   <button id="bmStart" class="lblue">Choose window</button>

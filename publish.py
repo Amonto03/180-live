@@ -41,7 +41,12 @@ def publish():
         result = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '12', SITE],
                                 stdout=subprocess.PIPE)
         if result.returncode == 0 and result.stdout == expected:
-            print('Verified', SITE, revision[:8])
+            package = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '25', SITE+'receiver.zip'],
+                                     stdout=subprocess.PIPE)
+            if package.returncode or package.stdout != (ROOT/'cloudflare/receiver.zip').read_bytes():
+                time.sleep(3)
+                continue
+            print('Verified Studio and Mac receiver', SITE, revision[:8])
             return
         time.sleep(3)
     sys.exit('The public response did not match this build. Verify the deployment.')

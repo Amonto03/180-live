@@ -30,6 +30,10 @@ function releaseInput(kind){
   lastBlackmagic=!!input?.blackmagic
   $('blackmagic').setAttribute('aria-pressed','false')
  }
+ if(kind==='video'&&input?.direct){
+  if(inputs.audio===input.direct)audioOff()
+  input.dispose()
+ }
  stopTracks(input?.stream)
  input?.context?.close().catch(()=>{})
  if(input?.video){input.video.pause();input.video.srcObject=null}

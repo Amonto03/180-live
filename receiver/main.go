@@ -1,0 +1,512 @@
+// 180 Live Receiver. No outbound network calls. Accept one publishing phone
+// on a private interface. Only the local Studio can read the media.
+package main
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	rtmp "github.com/bluenviron/gortmplib"
+	"github.com/bluenviron/gortmplib/pkg/codecs"
+	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h264"
+	"github.com/bluenviron/mediacommon/v2/pkg/formats/fmp4"
+	"github.com/bluenviron/mediacommon/v2/pkg/formats/fmp4/seekablebuffer"
+	mp4 "github.com/bluenviron/mediacommon/v2/pkg/formats/mp4/codecs"
+)
+
+const studio = "https://present.thedominicmontoya.com"
+const local = "127.0.0.1:18180"
+
+type packet struct {
+	video, key bool
+	pts, dts   time.Duration
+	data       []byte
+}
+type feed struct {
+	init  []byte
+	mime  string
+	rate  int
+	queue chan packet
+}
+type receiver struct {
+	mu                  sync.Mutex
+	ip, host, key, pair string
+	expires             time.Time
+	live                *feed
+	problem             string
+}
+
+func token() string { var b [16]byte; rand.Read(b[:]); return hex.EncodeToString(b[:]) }
+func address(preferred string) string {
+	interfaces, _ := net.Interfaces()
+	var best string
+	rank := 0
+	for _, i := range interfaces {
+		if i.Flags&net.FlagUp == 0 || i.Flags&(net.FlagLoopback|net.FlagPointToPoint) != 0 {
+			continue
+		}
+		addrs, _ := i.Addrs()
+		for _, a := range addrs {
+			ip, _, err := net.ParseCIDR(a.String())
+			if err != nil || ip.To4() == nil || !ip.IsPrivate() {
+				continue
+			}
+			if preferred == ip.String() {
+				return preferred
+			}
+			if preferred != "" {
+				continue
+			}
+			score := 1
+			if strings.HasPrefix(i.Name, "en") {
+				score = 2
+			}
+			if i.Name == "en0" {
+				score = 3
+			}
+			if score > rank {
+				best = ip.String()
+				rank = score
+			}
+		}
+	}
+	return best
+}
+
+func (r *receiver) publisher(c net.Conn) {
+	defer c.Close()
+	defer func() {
+		if recover() != nil {
+			log.Print("Invalid stream. Check encoder settings.")
+		}
+	}()
+	c.SetDeadline(time.Now().Add(10 * time.Second))
+	sc := &rtmp.ServerConn{RW: c}
+	if sc.Initialize() != nil || sc.AcceptConn() != nil || !sc.Publish || strings.ReplaceAll(sc.URL.Path, "//", "/") != "/live/"+r.key {
+		return
+	}
+	f := &feed{}
+	r.mu.Lock()
+	if r.live != nil {
+		r.mu.Unlock()
+		return
+	}
+	r.live = f
+	r.problem = ""
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		if f.queue != nil {
+			close(f.queue)
+		}
+		r.live = nil
+		r.mu.Unlock()
+		log.Print("Phone disconnected")
+	}()
+	if sc.AcceptAction() != nil {
+		return
+	}
+	reader := &rtmp.Reader{Conn: sc}
+	if reader.Initialize() != nil {
+		return
+	}
+	var vt, at *rtmp.Track
+	for _, t := range reader.Tracks() {
+		switch t.Codec.(type) {
+		case *codecs.H264:
+			vt = t
+		case *codecs.MPEG4Audio:
+			at = t
+		}
+	}
+	if len(reader.Tracks()) != 2 || vt == nil || at == nil {
+		r.mu.Lock()
+		r.problem = "Use H.264 video and enable AAC audio in Blackmagic Camera."
+		r.mu.Unlock()
+		return
+	}
+	v, a := vt.Codec.(*codecs.H264), at.Codec.(*codecs.MPEG4Audio).Config
+	if len(v.SPS) < 4 || len(v.PPS) == 0 || a == nil || a.SampleRate < 8000 || a.SampleRate > 96000 {
+		return
+	}
+	init := fmp4.Init{Tracks: []*fmp4.InitTrack{
+		{ID: 1, TimeScale: 1000, Codec: &mp4.H264{SPS: v.SPS, PPS: v.PPS}},
+		{ID: 2, TimeScale: uint32(a.SampleRate), Codec: &mp4.MPEG4Audio{Config: *a}},
+	}}
+	var b seekablebuffer.Buffer
+	if init.Marshal(&b) != nil {
+		return
+	}
+	r.mu.Lock()
+	f.rate = a.SampleRate
+	f.init = b.Bytes()
+	f.mime = fmt.Sprintf("video/mp4; codecs=\"avc1.%x, mp4a.40.2\"", v.SPS[1:4])
+	r.mu.Unlock()
+	send := func(p packet) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if f.queue != nil {
+			select {
+			case f.queue <- p:
+			default:
+				close(f.queue)
+				f.queue = nil
+			}
+		}
+	}
+	reader.OnDataH264(vt, func(pts, dts time.Duration, au [][]byte) {
+		if data, err := h264.AVCC(au).Marshal(); err == nil {
+			send(packet{true, h264.IsRandomAccess(au), pts, dts, data})
+		}
+	})
+	reader.OnDataMPEG4Audio(at, func(pts time.Duration, au []byte) {
+		send(packet{false, false, pts, pts, append([]byte(nil), au...)})
+	})
+	log.Print("Receiving H.264 video + AAC audio")
+	for {
+		c.SetDeadline(time.Now().Add(7 * time.Second))
+		if reader.Read() != nil {
+			return
+		}
+	}
+}
+
+// Each viewer starts on a keyframe with its own zero-based decode clock.
+// Keep the original composition offsets and use the AAC clock for audio.
+func stream(w http.ResponseWriter, req *http.Request, f *feed, q chan packet) {
+	w.Header().Set("Content-Type", f.mime)
+	if _, err := w.Write(f.init); err != nil {
+		return
+	}
+	w.(http.Flusher).Flush()
+	var start time.Duration
+	var last *fmp4.Sample
+	var vdts, anext uint64
+	video, audio := &fmp4.PartTrack{ID: 1}, &fmp4.PartTrack{ID: 2}
+	var seq uint32
+	for {
+		select {
+		case <-req.Context().Done():
+			return
+		case p, ok := <-q:
+			if !ok {
+				return
+			}
+			if last == nil {
+				if !p.key {
+					continue
+				}
+				start = p.dts
+			}
+			if p.dts < start {
+				continue
+			}
+			if !p.video {
+				ts := uint64((p.dts - start).Microseconds()) * uint64(f.rate) / 1000000
+				if anext == 0 {
+					anext = ts
+				}
+				if len(audio.Samples) == 0 {
+					audio.BaseTime = anext
+				}
+				if len(audio.Samples) > 150 {
+					return
+				}
+				audio.Samples = append(audio.Samples, &fmp4.Sample{Duration: 1024, Payload: p.data})
+				anext += 1024
+				continue
+			}
+			ts := uint64((p.dts - start).Milliseconds())
+			if last != nil {
+				if ts <= vdts || ts-vdts > 3000 {
+					return
+				}
+				last.Duration = uint32(ts - vdts)
+				if len(video.Samples) == 0 {
+					video.BaseTime = vdts
+				}
+				video.Samples = append(video.Samples, last)
+			}
+			vdts = ts
+			last = &fmp4.Sample{PTSOffset: int32((p.pts - p.dts).Milliseconds()), IsNonSyncSample: !p.key, Payload: p.data}
+			if ts-video.BaseTime < 200 {
+				continue
+			}
+			seq++
+			part := fmp4.Part{SequenceNumber: seq, Tracks: []*fmp4.PartTrack{video}}
+			if len(audio.Samples) > 0 {
+				part.Tracks = append(part.Tracks, audio)
+			}
+			var buf seekablebuffer.Buffer
+			if part.Marshal(&buf) != nil {
+				return
+			}
+			http.NewResponseController(w).SetWriteDeadline(time.Now().Add(4 * time.Second))
+			if _, err := w.Write(buf.Bytes()); err != nil {
+				return
+			}
+			w.(http.Flusher).Flush()
+			video.Samples = nil
+			audio.Samples = nil
+		}
+	}
+}
+func (r *receiver) desktop(w http.ResponseWriter, req *http.Request) {
+	if req.Host != local || req.Header.Get("Origin") != studio {
+		http.Error(w, "Studio only", 403)
+		return
+	}
+	h := w.Header()
+	h.Set("Access-Control-Allow-Origin", studio)
+	h.Set("Access-Control-Allow-Private-Network", "true")
+	h.Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+	h.Set("Cache-Control", "no-store")
+	if req.Method == "OPTIONS" {
+		w.WriteHeader(204)
+		return
+	}
+	if req.Method != "GET" {
+		http.Error(w, "GET only", 405)
+		return
+	}
+	if r.ip == "" {
+		http.Error(w, "Waiting for a private network", 503)
+		return
+	}
+	switch req.URL.Path {
+	case "/pair":
+		h.Set("Content-Type", "application/json")
+		r.mu.Lock()
+		if time.Now().After(r.expires) {
+			r.pair = token()
+			r.expires = time.Now().Add(10 * time.Minute)
+		}
+		pair := r.pair
+		r.mu.Unlock()
+		json.NewEncoder(w).Encode(map[string]string{"pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
+	case "/stream":
+		r.mu.Lock()
+		f := r.live
+		if f == nil || f.init == nil {
+			problem := r.problem
+			r.problem = ""
+			r.mu.Unlock()
+			if problem != "" {
+				http.Error(w, problem, 415)
+			} else {
+				w.WriteHeader(204)
+			}
+			return
+		}
+		if f.queue != nil {
+			r.mu.Unlock()
+			http.Error(w, "Already in use", 409)
+			return
+		}
+		q := make(chan packet, 100)
+		f.queue = q
+		r.mu.Unlock()
+		defer func() {
+			r.mu.Lock()
+			if f.queue == q {
+				f.queue = nil
+			}
+			r.mu.Unlock()
+		}()
+		stream(w, req, f, q)
+	default:
+		http.NotFound(w, req)
+	}
+}
+func (r *receiver) phone(w http.ResponseWriter, req *http.Request) {
+	r.mu.Lock()
+	path := "/" + r.pair
+	expired := time.Now().After(r.expires)
+	r.mu.Unlock()
+	if expired || req.Method != "GET" || req.Host != r.ip+":18181" {
+		http.NotFound(w, req)
+		return
+	}
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+	switch req.URL.Path {
+	case path:
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprintf(w, phonePage, path, r.host, r.key, path)
+	case path + "/180-Live.xml", path + "/180-IP.xml":
+		host := r.host
+		if strings.HasSuffix(req.URL.Path, "IP.xml") {
+			host = r.ip
+		}
+		h.Set("Content-Type", "application/xml")
+		h.Set("Content-Disposition", `attachment; filename="180-Live.xml"`)
+		fmt.Fprintf(w, preset, r.key, host)
+	default:
+		http.NotFound(w, req)
+	}
+}
+
+const preset = `<?xml version="1.0" encoding="UTF-8"?>
+<streaming><service><name>180 Live</name><key>%s</key>
+<servers><server><name>Studio</name><url>rtmp://%s:1935/live</url></server></servers>
+<profiles default="HD"><profile><name>HD</name>
+<config resolution="1080p" fps="30" codec="H264"><bitrate>5000000</bitrate><audio-bitrate>128000</audio-bitrate></config>
+</profile></profiles></service></streaming>`
+const phonePage = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>180 Live • Phone setup</title>
+<style>body{background:#090d13;color:#edf5ff;margin:32px auto;max-width:460px;font:17px/1.5 system-ui;padding:0 20px}a{display:block;background:#0070eb;color:white;padding:14px;border-radius:10px;text-decoration:none;text-align:center;font-weight:bold}code{display:block;background:#182336;padding:10px;border-radius:8px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-size:14px}h1{font-size:26px}small{color:#90caff}</style>
+<small>180 LIVE &nbsp; / &nbsp; DIRECT INPUT</small><h1>Blackmagic Camera</h1>
+<a href="%s/180-Live.xml" download>Download 180-Live.xml</a>
+<p>Save to Files. In Blackmagic Camera, open <b>Settings → Live Stream → Platform → Import Stream Settings</b> and choose the XML file.</p>
+<p>Select <b>180 Live</b>. If the key is empty, copy it below. Enable audio and start streaming in the app.</p>
+Server<code>rtmp://%s:1935/live</code>Stream key<code>%s</code>
+<p>Keep this key private. Reuse the saved preset each time. If the network blocks local names, <a href="%s/180-IP.xml" download>Download current IP preset</a> and reimport after address changes.</p>`
+
+// A stable Bonjour name keeps the phone preset valid across DHCP changes.
+func localName(ip string) string {
+	if runtime.GOOS == "darwin" {
+		b, err := exec.Command("/usr/sbin/scutil", "--get", "LocalHostName").Output()
+		name := strings.TrimSpace(string(b))
+		if err == nil && validName(name) {
+			return name + ".local"
+		}
+	}
+	return ip
+}
+func validName(name string) bool {
+	if len(name) == 0 || len(name) > 63 {
+		return false
+	}
+	for _, ch := range name {
+		if !(ch == '-' || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func streamKey(rotate bool) (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	dir = filepath.Join(dir, "180 Live Receiver")
+	if err = os.MkdirAll(dir, 0700); err != nil {
+		return "", err
+	}
+	file := filepath.Join(dir, "stream-key")
+	if !rotate {
+		data, err := os.ReadFile(file)
+		if _, parseErr := hex.DecodeString(string(data)); err == nil && len(data) == 32 && parseErr == nil {
+			return string(data), nil
+		}
+		if err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
+	}
+	key := token()
+	tmp, err := os.CreateTemp(dir, ".key-")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.WriteString(key)
+	closeErr := tmp.Close()
+	if err != nil {
+		return "", err
+	}
+	if closeErr != nil {
+		return "", closeErr
+	}
+	return key, os.Rename(tmp.Name(), file)
+}
+func (r *receiver) accept(in net.Listener) {
+	slots := make(chan struct{}, 6)
+	for {
+		c, err := in.Accept()
+		if err != nil {
+			return
+		}
+		select {
+		case slots <- struct{}{}:
+			go func() { defer func() { <-slots }(); r.publisher(c) }()
+		default:
+			c.Close()
+		}
+	}
+}
+func main() {
+	preferred := flag.String("ip", "", "Local private IPv4 address for phone input")
+	rotate := flag.Bool("rotate-key", false, "Replace the saved stream key and invalidate old phone presets")
+	flag.Parse()
+	desktop, err := net.Listen("tcp4", local)
+	if err != nil {
+		log.Fatal("Close other receiver instances. ", err)
+	}
+	key, err := streamKey(*rotate)
+	if err != nil {
+		log.Fatal("Cannot open the private stream key. ", err)
+	}
+	var current atomic.Pointer[receiver]
+	serve := func(listener net.Listener, fn http.HandlerFunc) *http.Server {
+		srv := &http.Server{Handler: fn, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 15 * time.Second}
+		go srv.Serve(listener)
+		return srv
+	}
+	serve(desktop, func(w http.ResponseWriter, req *http.Request) {
+		if r := current.Load(); r != nil {
+			r.desktop(w, req)
+		} else {
+			(&receiver{}).desktop(w, req)
+		}
+	})
+	fmt.Printf("Open %s in Chrome. Select Blackmagic Camera → Connect receiver.\nKeep this window open. Press Control-C to stop.\n", studio)
+	var in net.Listener
+	var setup *http.Server
+	last := "-"
+	for {
+		ip := address(*preferred)
+		if ip != last {
+			current.Store(nil)
+			if in != nil {
+				in.Close()
+				setup.Close()
+				in = nil
+			}
+			last = ip
+			if ip == "" {
+				log.Print("Waiting for private Wi-Fi or Ethernet…")
+			} else {
+				r := &receiver{ip: ip, host: localName(ip), key: key}
+				in, err = net.Listen("tcp4", ip+":1935")
+				if err != nil {
+					log.Fatal(err)
+				}
+				phone, err := net.Listen("tcp4", ip+":18181")
+				if err != nil {
+					log.Fatal(err)
+				}
+				setup = serve(phone, r.phone)
+				go r.accept(in)
+				current.Store(r)
+				log.Print("180 Live Receiver ready on ", ip)
+			}
+		}
+		time.Sleep(3 * time.Second)
+	}
+}

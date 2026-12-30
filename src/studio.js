@@ -404,6 +404,7 @@ window.receiveCamera=(data,state='sample')=>{
  image.src=data
 }
 /*__DEVICES__*/
+/*__QR__*/
 /*__BLACKMAGIC__*/
 /*__RECORDING__*/
 const recording=createRecorder()

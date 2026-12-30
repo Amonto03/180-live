@@ -56,3 +56,15 @@ Rebuild with `python3 build.py` first. Use the same Chromium executable as for `
 - `python3 check_production.py` covers camera recovery, both output windows, preferences and Hobbs time with Chromium test devices.
 - `python3 check_recording.py` uses Chromium test inputs and ffprobe to verify actual files, persistence and deletion.
 - `python3 check_blackmagic.py` exercises window sharing and exact capture device selection using synthetic Chromium inputs.
+
+### Direct receiver
+
+The shipped ZIP is built from the Go module under `receiver/`. On receiver changes run `go test ./...` there and then `python3 receiver/package.py` from the repository root. Commit the refreshed ZIP with the source. Use Go 1.27.5 for a reproducible cross-build. Test on an isolated private network with ports 1935, 18180 and 18181 free. From the root, run the following with Chrome, Playwright, ffprobe and FFmpeg installed.
+
+```sh
+(cd receiver && go build -o /tmp/180-test-receiver .)
+python3 build.py
+python3 check_direct.py /tmp/180-test-receiver
+```
+
+This uses an isolated key directory and a test pattern. Keep any real setup codes and presets outside Git.

@@ -8,5 +8,5 @@
   ],
   "preview_urls": false,
   "send_metrics": false,
-  "rules": [{"type":"Text","globs":["**/*.html"],"fallthrough":true}]
+  "rules": [{"type":"Data","globs":["**/receiver.zip"],"fallthrough":true},{"type":"Text","globs":["**/*.html"],"fallthrough":true}]
 }

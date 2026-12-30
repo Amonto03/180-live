@@ -12,7 +12,11 @@ Studio and Present still share one browser process. The public site opens direct
 
 ## Blackmagic Camera input
 
-Studio accepts a Blackmagic Camera monitor window via desktop browser window sharing, or a clean HDMI feed through a named USB capture device. The phone and controller pair inside Blackmagic Camera. No browser webcam on the phone, microphone, uploaded frames, pairing server or credentials are involved. See [Quick Start](../Quick-Start.md).
+The hosted Studio now defaults to Direct stream inside the Blackmagic dialog. The standalone Apple silicon receiver accepts one keyed H.264/AAC RTMP publisher on the LAN, remuxes to fragmented MP4 and supplies local Chrome. The web build permits the receiver at 127.0.0.1 port 18180. The file build keeps its offline policy. Setup uses a rotating QR link, downloadable XML with a saved key and Bonjour hostname, and an IP fallback. See [Quick Start](../Quick-Start.md).
+
+Linux tests exercised synthetic RTMP video and audio through the receiver and Chromium, the audio meter, 10-second Program recording, muted clip review and disconnect. FFprobe and FFmpeg decoded 720p video and non-silent audio. Go tests cover setup URL expiry, address updates, key persistence, key rotation and origin enforcement. Verify actual iPhone XML import, Mac permissions, Bonjour discovery, lip sync, latency and endurance on site. The Mac build is cross-compiled and unnotarized.
+
+Studio also accepts a Blackmagic Camera monitor window via desktop browser window sharing, or a clean HDMI feed through a named USB capture device. The phone and controller pair inside Blackmagic Camera. These alternate options supply video only. See [Quick Start](../Quick-Start.md).
 
 Chromium’s synthetic window and camera tracks passed preview, crop, cancellation, desktop rejection, signal loss, manual TAKE and disconnect tests. Verify actual Mac and iPhone pairing, latency, overlays and capture hardware in the room. Window capture cannot detect a frozen phone feed while the controller window itself remains active.
 

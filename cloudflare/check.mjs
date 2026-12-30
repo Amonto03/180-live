@@ -9,7 +9,8 @@ const source = await readFile(new URL('./worker.mjs', import.meta.url), 'utf8');
 // dollar signs in the actual app cannot be interpreted as replacement tokens.
 const textImport = "import page from './rehearsal.html';";
 assert.ok(source.includes(textImport), 'Expected the rehearsal HTML text import');
-const code = source.replace(textImport, () => 'const page = ' + JSON.stringify(page.toString()) + ';');
+const zip = await readFile(new URL('./receiver.zip', import.meta.url));
+const code = source.replace("import zip from './receiver.zip';", "const zip = Buffer.from('"+zip.toString('base64')+"','base64');").replace(textImport, () => 'const page = ' + JSON.stringify(page.toString()) + ';');
 const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 
 async function request(method = 'GET', path = '/') {
@@ -20,12 +21,12 @@ async function request(method = 'GET', path = '/') {
   assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow, noarchive');
   assert.equal(res.headers.get('Permissions-Policy'), 'camera=(self), microphone=(self), geolocation=()');
-  assert.equal(res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; connect-src 'none'");
+  assert.equal(res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; connect-src http://127.0.0.1:18180");
   return res;
 }
 
 test('public sample has no team names or private contact information', () => {
-  const html = page.toString().replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/g, '');
+  const html = page.toString().replaceAll('present.thedominicmontoya.com', '').replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/g, '');
   assert.doesNotMatch(html, /Anthony|Dominic|Pastor|[\w.]+@[\w.]+\.\w+/i);
   assert.match(html, /Admin A/);
 });
@@ -61,8 +62,8 @@ test('build contains the complete offline rehearsal with valid inline JavaScript
   const { Script } = await import('node:vm');
   const html = page.toString();
   assert.match(html, /LOCAL · OFF AIR/);
-  assert.match(html, /connect-src 'none'/);
-  assert.doesNotMatch(html, /__PHOTO__|__RUNDOWN__|__DEVICES__|__BLACKMAGIC__|__RECORDING__/);
+  assert.match(html, /connect-src http:\/\/127\.0\.0\.1:18180/);
+  assert.doesNotMatch(html, /__PHOTO__|__RUNDOWN__|__DEVICES__|__BLACKMAGIC__|__QR__|__DIRECT__|__RECORDING__/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length >= 4);
   for (const [, source] of scripts) new Script(source);
@@ -74,4 +75,11 @@ test('deployment targets only the requested rehearsal subdomain', async () => {
   assert.equal(config.preview_urls, false);
   assert.deepEqual(config.routes, [{pattern:'present.thedominicmontoya.com', custom_domain:true}]);
   assert.equal(config.assets, undefined);
+});
+
+test('only the packaged receiver is downloadable',async()=>{
+  const res=await request('GET','/receiver.zip');
+  assert.equal(res.headers.get('Content-Type'),'application/zip');
+  assert.ok(Buffer.from(await res.arrayBuffer()).equals(zip));
+  assert.equal((await request('GET','/receiver/main.go')).status,404);
 });

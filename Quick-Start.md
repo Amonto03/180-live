@@ -16,16 +16,28 @@ At 6:55 PM the countdown starts, followed by the intro. An imported countdown an
 - **Record** — Press **Record**, then **Stop recording**. Download the clip or choose **Keep in browser** before leaving. Capture targets 720p at 24 fps and ends at five minutes or about 80 MiB. Format depends on your browser. Check the downloaded file before relying on it.
 - **Settings** — Camera framing, scene links and transition choice persist locally. Reselect graphics and muted clips after reloading.
 
-### Preview the Blackmagic Camera app
+### Direct Blackmagic Camera stream
+
+1. On an Apple silicon Mac, [download the 180 Live Receiver](https://present.thedominicmontoya.com/receiver.zip), unzip it and open the executable. This development build is not notarized. Leave Terminal open. Allow incoming connections if prompted. Keep the Mac and phone on a trusted local network. RTMP and the XML transfer are unencrypted.
+2. Open the [public Studio](https://present.thedominicmontoya.com/) in desktop Chrome. Select **Blackmagic Camera → Direct stream → Connect receiver** and allow local network access. A private setup QR code appears in the dialog.
+3. Scan with the phone’s camera. Download the XML to Files. In Blackmagic Camera 3.2 or later on iPhone, use **Settings → Live Stream → Platform → Import Stream Settings**. Select the XML, choose **180 Live** and start streaming with H.264 and AAC enabled. If the key field is empty, copy the key from the phone setup page. Verify that the destination is 180 Live.
+4. Check the moving picture, select **Use in Preview** and check the audio meter. This replaces the current picture and audio inputs. Choose **TAKE → Record 10s sample**. Under Program recordings, choose **Review** or download the clip. Reviews start muted. Check headphone and speaker routing before unmuting a finished clip.
+5. Stop the stream on the phone and press Control-C in the receiver Terminal when finished.
+
+The QR code refreshes while Studio waits. The saved phone preset uses the Mac’s Bonjour name where available, so DHCP changes normally need no action. If the network blocks local names, scan again, download the current IP preset and import it. Blackmagic controls preset imports. A network change during transmission can interrupt the stream. Reconnect and check Preview before TAKE.
+
+Keep the preset and QR private. Setup links expire after ten minutes. The stream key stays on the Mac under Application Support in the 180 Live Receiver folder. Start the receiver with `-rotate-key` if the key is shared accidentally, then reimport. Avoid port forwarding. Run on a private network with peers permitted to communicate.
+
+### Other Blackmagic input options
 
 On a compatible Mac, use the [Blackmagic Camera app](https://apps.apple.com/us/app/blackmagic-camera/id6449580241) on both devices. The Mac version requires an M1 or later and macOS 15 or newer.
 
 1. Connect both to one local network and allow local network access. On the phone enable **Settings → Remote Camera Control**, choose **Remote Camera**, set a password and select **Monitor Only**.
 2. On the Mac set Blackmagic Camera to **Controller**. Add the phone in the camera manager and enter the password there. Open the single-camera view.
-3. In desktop Chrome open **Studio → Blackmagic Camera → Choose window**. Share only the Blackmagic Camera window. Verify motion, crop out controls and press **Use in Preview**. Press **TAKE** only to put that picture in Program.
+3. In desktop Chrome open **Studio → Blackmagic Camera → Mac window → Choose window**. Share only the Blackmagic Camera window. Verify motion, crop out controls and press **Use in Preview**. Press **TAKE** only to put that picture in Program.
 4. Keep the window visible and avoid changing its contents. Menus or a disconnected phone warning inside that window may appear in the picture. A stopped capture track or resized source window requires reconnection. To finish, choose **Blackmagic Camera → Disconnect**.
 
-For a wired picture, use the phone app’s **Monitor → HDMI Out → Video Feed → Clean Feed**, a compatible HDMI adapter and a USB video capture device. Choose **HDMI · USB capture** and select that exact input. See [Blackmagic’s specifications](https://www.blackmagicdesign.com/products/blackmagiccamera/techspecs). Both paths capture video only. Studio does not control the phone, receive an RTMP stream or ask for the Blackmagic password.
+For a wired picture, use the phone app’s **Monitor → HDMI Out → Video Feed → Clean Feed**, a compatible HDMI adapter and a USB video capture device. Choose **HDMI · USB capture** and select that exact input. See [Blackmagic’s specifications](https://www.blackmagicdesign.com/products/blackmagiccamera/techspecs). Both paths capture video only. For phone audio, use Direct stream.
 
 ## 3. Practice recovery
 

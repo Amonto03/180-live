@@ -39,6 +39,7 @@ def check(browser, html):
     }""")
     click, loc, js = page.click, page.locator, page.evaluate
     click('#blackmagic')
+    click('#bmWifi')
     assert js('!shares.length && !window.cameraOptions')
     click('#bmStart')
     expect(loc('#bmUse')).to_be_visible()
@@ -73,6 +74,7 @@ def check(browser, html):
     print('PASS: moving Chromium window, crop, reset safety and approved TAKE')
 
     click('#blackmagic')
+    click('#bmWifi')
     js("""() => {
         const d=navigator.mediaDevices
         d.getDisplayMedia=async()=>{throw new DOMException('Canceled','NotAllowedError')}

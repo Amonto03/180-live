@@ -1,17 +1,22 @@
-// Blackmagic Camera handles the phone connection. Only acquire an operator-selected
-// monitor window or a specific video input, never the default webcam or audio.
+// Direct RTMP, monitor window or named HDMI capture. Never open a default webcam.
 const monitorCrops=new WeakMap()
 let lastBlackmagic=false
 ;(()=>{
  const dialog=$('bm'), start=$('bmStart'), select=$('bmDevice')
  const status=message=>txt('bmStatus',message)
- let wired=false, staged=null, revision=0, listRevision=0, frame
+ let direct=true, waiting=null, wired=false, staged=null, revision=0, listRevision=0, frame
  function discard(){
   revision++
+  waiting?.abort()
+  waiting=null
+  $('bmQR').width=1
+  $('bmPhone').hidden=true
+  $('bmGuide').hidden=false
   cancelAnimationFrame(frame)
   const old=staged
   staged=null
   if(old){
+   old.dispose?.()
    stopTracks(old.stream)
    old.video.srcObject=null
   }
@@ -22,12 +27,16 @@ let lastBlackmagic=false
   $('bmCheck').hidden=$('bmBack').hidden=$('bmUse').hidden=!checking
   $('bmSetup').hidden=start.hidden=checking
   $('bmStop').hidden=checking||!inputs.video?.blackmagic
-  $('bmMac').hidden=wired
+  $('bmConnect').hidden=!direct
+  $('bmMac').hidden=wired||direct
+  $('bmDirect').setAttribute('aria-pressed',String(direct))
+  txt('bmMode',direct?'H.264 + AAC · Local':'Video only · Local')
+  txt('bmPicture',direct?'Check the moving picture. Use in Preview replaces both camera and audio inputs. Speaker monitoring stays off.':'Check the 16:9 crop. Keep the source window on the same view and size.')
   $('bmHdmi').hidden=!wired
-  $('bmWifi').setAttribute('aria-pressed',String(!wired))
+  $('bmWifi').setAttribute('aria-pressed',String(!wired&&!direct))
   $('bmWired').setAttribute('aria-pressed',String(wired))
-  start.textContent=wired?'Check capture':'Choose window'
-  start.disabled=nativeSelected||(wired?!select.value:!devices?.getDisplayMedia)
+  start.textContent=direct?'Connect receiver':wired?'Check capture':'Choose window'
+  start.disabled=nativeSelected||(direct?!!inputs.video?.direct||recording.active||!!waiting:wired?!select.value:!devices?.getDisplayMedia)
  }
  async function listCapture(){
   const seq=++listRevision
@@ -48,13 +57,22 @@ let lastBlackmagic=false
   }
   controls()
  }
- function setup(useWire){
+ function setup(useWire,useDirect=false){
   discard()
+  direct=useDirect
   wired=useWire
   $('bmRefresh').disabled=false
   controls()
   status('')
   if(nativeSelected)status('Stop the Mac camera from its Camera menu first.')
+  else if(direct){
+   if(inputs.video?.direct)status('Receiving video and audio. Stop the stream in the phone app when finished.')
+   else if(recording.active)status('Finish the recording before changing the audio source.')
+   else if(location.origin!=='https://present.thedominicmontoya.com'){
+    start.disabled=true
+    status('For direct streaming, open present.thedominicmontoya.com in desktop Chrome.')
+   }
+  }
   else if(wired)listCapture()
   else if(!devices?.getDisplayMedia)status('Open Studio in desktop Chrome for window sharing, or use HDMI capture.')
   else if(inputs.video?.blackmagic)status('Connected. Disconnect here or choose a replacement window.')
@@ -72,8 +90,10 @@ let lastBlackmagic=false
   $('bmRefresh').disabled=false
   status(message)
  }
+ /*__DIRECT__*/
  async function acquire(){
   if(start.disabled||staged)return
+  if(direct)return connectDirect()
   const seq=++revision, device=select.value, hdmi=wired
   start.disabled=$('bmRefresh').disabled=true
   status('Waiting for the picture…')
@@ -125,9 +145,14 @@ let lastBlackmagic=false
     'Window sharing canceled or blocked. Check macOS Privacy & Security → Screen & System Audio Recording for your browser.':inputError(error))
   }
  }
- function use(){
+ async function use(){
   const next=staged
-  if(!next||nativeSelected||!next.video.videoWidth||next.stream.getVideoTracks()[0].readyState!=='live')return
+  if(!next||nativeSelected||!next.video.videoWidth||(!next.direct&&next.stream.getVideoTracks()[0].readyState!=='live'))return
+  if(next.direct){
+   if(recording.active||audioPending){status('Finish recording or connecting audio first.');return}
+   try{await next.direct.context.resume()}catch{return failed('Could not start audio. Reconnect the receiver.')}
+   if(staged!==next)return
+  }
   const video=next.video,w=video.videoWidth,h=video.videoHeight
   // Read the latest slider positions even if Apply lands between animation frames.
   cancelAnimationFrame(frame)
@@ -135,6 +160,12 @@ let lastBlackmagic=false
   staged=null
   discard()
   releaseInput('video')
+  if(next.direct){
+   releaseInput('audio')
+   inputs.audio=next.direct
+   video.muted=false
+   txt('audioInfo','Blackmagic Camera · AAC connected. Recording input only.')
+  }
   inputs.video=next
   browserLost=false
   blockCamera()
@@ -153,8 +184,9 @@ let lastBlackmagic=false
   refresh()
   dialog.close()
  }
- click('blackmagic',()=>{dialog.showModal();setup(inputs.video?.blackmagic==='HDMI')})
+ click('blackmagic',()=>{dialog.showModal();setup(false,true)})
  click('bmClose',()=>dialog.close())
+ click('bmDirect',()=>setup(false,true))
  click('bmWifi',()=>setup(false))
  click('bmWired',()=>setup(true))
  click('bmRefresh',listCapture)
@@ -162,7 +194,7 @@ let lastBlackmagic=false
  click('bmStart',acquire)
  click('bmUse',use)
  click('bmStop',()=>{cameraOff();dialog.close()})
- click('bmBack',()=>setup(wired))
+ click('bmBack',()=>setup(wired,direct))
  dialog.addEventListener('close',discard)
  window.addEventListener('pagehide',discard)
 })()

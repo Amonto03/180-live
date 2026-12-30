@@ -1,0 +1,23 @@
+# Handoff for the next Codex session
+
+## Implemented rehearsal draft
+
+The portable browser build runs the Studio, 180 Present, Setup, Help and Settings screens together. These are local views, not yet two independently running production applications. The remaining details in the planning document are specifications.
+
+- The sample stage is an illustrative still. Frame presets are crops. Use the optional Swift launcher on macOS to try real camera preview after local build. No encoder, 4K validation or soundboard feed is present.
+- The opening uses a simulated clock and a 30-second sample introduction. An imported clip plays muted at normal media speed. One local session can load images and video. Slide edits may persist in browser storage. Logs download in the browser only.
+- The browser smoke test ran on Linux Chromium, including simulated fault recovery, PIN setup, sign-off, linked lyrics, announcements, Hold and camera return. No Mac compilation, physical console, iPhone, YouTube or network failover test has been performed.
+- The schedule, recording indicator, internet, audio and phone alerts are simulated. There is no online service. The demo's visible PINs are not security.
+- The timeline estimates from early planning were provisional. No Saturday broadcast readiness has been established.
+
+## Next work on the church Mac
+
+1. Build the Mac app locally. Confirm Swift compiler diagnostics, camera permissions, framing, disconnect and manual recovery. Keep the existing booth configuration and all production apps intact.
+2. Trace the ATEM SDI audio feed with Dominic and verify if the Mac playback is already included. Test clipping and lip sync independently of monitoring. Do not connect the monitor output to its own input.
+3. Prototype program composition and local recording in an isolated development target. Test with camera and audio together before researching or enabling any real stream. Keep the existing rehearsal tool usable.
+4. Verify the two operator monitors, independent room routing, slide changes and countdown timing with the actual band file. Confirm volunteer access after training. The proposal to restrict individual accounts to rehearsal is still open.
+5. Keep private-event testing, internet and disk faults, endurance checks and operator rehearsals ahead of public use. No backup computer or battery backup was reported.
+
+## Sharing
+
+Keep the repository private. Its planning materials include the team’s names, church details and booth layout. The owner has a separate conversation export. Invite only people who need access. Collaborators should create branches and open pull requests.

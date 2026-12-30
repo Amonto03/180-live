@@ -10,7 +10,7 @@
 #bm b{color:#f6faff}#live #bm button{font-size:13px;padding:9px 12px}
 #bm .choices{display:flex;gap:6px;margin:18px 0}
 #bm .choices button{flex:1}#live #bm button[aria-pressed=true]{border-color:#4999ed;background:#17365a;color:#c5e5ff}
-#bm #bmStatus{font-size:13px;color:#a8d4ff;overflow-wrap:anywhere;margin:13px 0}
+#bm #bmStatus:empty{display:none}#bm #bmStatus{background:#172e45;border-radius:8px;padding:10px;font-size:13px;color:#a8d4ff;overflow-wrap:anywhere;margin:13px 0}
 #bm canvas{display:block;width:100%;background:black;aspect-ratio:16/9;border-radius:8px;max-height:37vh;object-fit:contain}
 #live #bm label{font-size:13px;display:grid;grid-template-columns:80px 1fr;margin:6px 0}
 #bm input{width:100%;accent-color:#40a3ff}
@@ -25,6 +25,7 @@
 </style>
 <dialog id="bm" aria-labelledby="bmTitle">
  <div class="lrow apart"><h2 id="bmTitle">Blackmagic Camera</h2><button id="bmClose">Close</button></div>
+ <p id="bmStatus" role="status"></p>
  <div id="bmSetup">
   <div class="choices">
    <button id="bmDirect" aria-pressed="true">Direct stream</button>
@@ -35,17 +36,18 @@
    <div id="bmGuide">
     <p><b>Phone → Studio · Video + audio</b></p>
     <ol>
-     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 2</a>. Unzip it and open the executable. Leave Terminal running.</li>
      <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
      <li>Choose <b>Connect receiver</b> for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
     </ol>
     <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
    </div>
    <div id="bmPhone" hidden>
-    <b>Scan with your phone’s Camera</b>
+    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 2</a> for camera diagnostics. Stop the old copy first.</p>
+    <b>Already streaming? Leave this open.</b>
     <canvas id="bmQR" aria-label="Private phone setup QR code"></canvas>
-    <p>Download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
-    <p>Keep this code private. Reuse your saved preset next time. The code refreshes with the network.</p>
+    <p>For a new phone, scan the code and download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
+    <p>Keep this code private. If the phone cannot reach the Mac by name, use the current IP preset on the setup page.</p>
    </div>
   </div>
   <div id="bmMac" hidden>
@@ -73,7 +75,6 @@
   <label>Horizontal<input id="bmPan" type="range" min="0" max="1" step=".005" value=".5"></label>
   <label>Vertical<input id="bmTilt" type="range" min="0" max="1" step=".005" value=".5"></label>
  </div>
- <p id="bmStatus" role="status"></p>
  <div class="lrow apart foot">
   <span class="dim" id="bmMode">H.264 + AAC · Local</span>
   <button id="bmStop" hidden>Disconnect</button>

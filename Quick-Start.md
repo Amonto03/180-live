@@ -24,6 +24,10 @@ At 6:55 PM the countdown starts, followed by the intro. An imported countdown an
 4. Check the moving picture, select **Use in Preview** and check the audio meter. This replaces the current picture and audio inputs. Choose **TAKE → Record 10s sample**. Under Program recordings, choose **Review** or download the clip. Reviews start muted. Check headphone and speaker routing before unmuting a finished clip.
 5. Stop the stream on the phone and press Control-C in the receiver Terminal when finished.
 
+**Updating the receiver** — Stop streaming and press Control-C in the previous receiver. Download and unzip the latest package. Start the new copy and look for “180 Live Receiver 2 ready” in Terminal. Refresh Studio, choose **Connect receiver**, then restart streaming with the existing preset.
+
+**If the phone disconnects** — Check the message after “Phone disconnected” in Terminal. A phone that reached this stage already passed the stream key check. The receiver accepts H.264 or HEVC video, subject to browser decoder support. For the widest compatibility use the 180 Live H.264 HD streaming preset and AAC audio. Open Gate is a recording resolution option. Check **Record → Codec** separately to identify RAW. If Studio reports video only, enable audio and microphone access on the phone and restart the stream before making a sample. Check the audio meter before TAKE.
+
 The QR code refreshes while Studio waits. The saved phone preset uses the Mac’s Bonjour name where available, so DHCP changes normally need no action. If the network blocks local names, scan again, download the current IP preset and import it. Blackmagic controls preset imports. A network change during transmission can interrupt the stream. Reconnect and check Preview before TAKE.
 
 Keep the preset and QR private. Setup links expire after ten minutes. The stream key stays on the Mac under Application Support in the 180 Live Receiver folder. Start the receiver with `-rotate-key` if the key is shared accidentally, then reimport. Avoid port forwarding. Run on a private network with peers permitted to communicate.

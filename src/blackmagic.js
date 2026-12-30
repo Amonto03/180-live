@@ -31,7 +31,7 @@ let lastBlackmagic=false
   $('bmMac').hidden=wired||direct
   $('bmDirect').setAttribute('aria-pressed',String(direct))
   txt('bmMode',direct?'H.264 + AAC · Local':'Video only · Local')
-  txt('bmPicture',direct?'Check the moving picture. Use in Preview replaces both camera and audio inputs. Speaker monitoring stays off.':'Check the 16:9 crop. Keep the source window on the same view and size.')
+  txt('bmPicture',direct&&staged?.silent?'No AAC audio. This preview uses video only. Your existing audio selection stays unchanged.':direct?'Check the moving picture. Use in Preview replaces both camera and audio inputs. Speaker monitoring stays off.':'Check the 16:9 crop. Keep the source window on the same view and size.')
   $('bmHdmi').hidden=!wired
   $('bmWifi').setAttribute('aria-pressed',String(!wired&&!direct))
   $('bmWired').setAttribute('aria-pressed',String(wired))
@@ -66,7 +66,7 @@ let lastBlackmagic=false
   status('')
   if(nativeSelected)status('Stop the Mac camera from its Camera menu first.')
   else if(direct){
-   if(inputs.video?.direct)status('Receiving video and audio. Stop the stream in the phone app when finished.')
+   if(inputs.video?.direct)status(inputs.audio?.direct?'Receiving video and audio. Stop the stream in the phone app when finished.':'Direct video connected. No phone audio is selected.')
    else if(recording.active)status('Finish the recording before changing the audio source.')
    else if(location.origin!=='https://present.thedominicmontoya.com'){
     start.disabled=true
@@ -148,7 +148,7 @@ let lastBlackmagic=false
  async function use(){
   const next=staged
   if(!next||nativeSelected||!next.video.videoWidth||(!next.direct&&next.stream.getVideoTracks()[0].readyState!=='live'))return
-  if(next.direct){
+  if(next.direct&&!next.silent){
    if(recording.active||audioPending){status('Finish recording or connecting audio first.');return}
    try{await next.direct.context.resume()}catch{return failed('Could not start audio. Reconnect the receiver.')}
    if(staged!==next)return
@@ -160,7 +160,7 @@ let lastBlackmagic=false
   staged=null
   discard()
   releaseInput('video')
-  if(next.direct){
+  if(next.direct&&!next.silent){
    releaseInput('audio')
    inputs.audio=next.direct
    video.muted=false
@@ -178,8 +178,9 @@ let lastBlackmagic=false
   }
   $('stopVideo').disabled=false
   $('blackmagic').setAttribute('aria-pressed','true')
-  txt('cameraStatus','Blackmagic · '+next.blackmagic+' · '+w+'×'+h)
+  txt('cameraStatus','Blackmagic · '+next.blackmagic+' · '+w+'×'+h+(next.silent?' · No phone audio':''))
   txt('videoInfo','Blackmagic Camera connected. Verify Preview before TAKE.')
+  if(next.silent)toast('Phone video only. Enable AAC audio on the phone and restart its stream.')
   previewCamera()
   refresh()
   dialog.close()

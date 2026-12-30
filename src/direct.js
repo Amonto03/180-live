@@ -31,10 +31,11 @@ async function connectDirect(){
  }
  start.disabled=true
  status('Looking for 180 Live Receiver on this computer…')
- let problem='Start the receiver on this Mac and allow local network access in Chrome, then try again.'
+ let problem='Chrome cannot reach this Mac’s receiver. Check Terminal, then open the site controls beside the address, allow Local network access and reconnect.'
  try{
   if(!window.MediaSource||!window.AudioContext){failed('Use desktop Chrome for direct streaming.');return}
-  let lastPair=''
+  let lastPair='', issue=''
+  const waitingSince=performance.now()
   async function refreshPair(){
    const response=await get('pair')
    if(response.status===503){
@@ -45,30 +46,40 @@ async function connectDirect(){
     return
    }
    if(!response.ok)throw Error()
-   const {pair}=await response.json()
+   const {pair,state}=await response.json()
    if(signal.aborted)return
    if(!/^http:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+:18181\/[a-f0-9]{32}$/.test(pair))throw Error()
    if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
    $('bmPhone').hidden=false
    $('bmGuide').hidden=true
-   status('Receiver ready · Waiting for Blackmagic Camera video and audio…')
+   $('bmReceiverVersion').hidden=!!state
+   if(state==='Phone accepted · Reading stream settings')issue=''
+   const prompt=performance.now()-waitingSince>10000?
+    'No phone stream yet. Check the 180 Live destination, stream key and Local Network permission for Blackmagic Camera.':
+    'Waiting for the phone…'
+   status('Mac connected · '+(issue||(state&&state!=='Waiting for the phone'?state:prompt)))
   }
   await refreshPair()
   if(signal.aborted)return
   let feed,polls=0
   while(!signal.aborted){
-   if(++polls%4===0)await refreshPair()
+   if(++polls%2===0)await refreshPair()
    feed=await get('stream')
    if(feed.status===503)await refreshPair()
-   else if(feed.status!==204)break
+   else if(feed.status===415){
+    issue=(await feed.text()).trim().slice(0,200)+' Listening for a new stream…'
+    if(signal.aborted)return
+    status('Mac connected · '+issue)
+   }else if(feed.status!==204)break
    await delay(1000)
   }
   if(signal.aborted)return
   if(feed.status===409)problem='Another tab is using the receiver. Disconnect that tab first.'
-  if(feed.status===415)problem='Choose H.264 video and enable AAC audio in Blackmagic Camera.'
   if(!feed.ok)throw Error()
   const mime=feed.headers.get('Content-Type')
-  problem='Could not decode this stream. Use Chrome with H.264 and AAC, 1080p or 720p at 30 fps.'
+  const silent=!mime?.includes('mp4a')
+  const codec=mime?.includes('hvc1')?'HEVC':'H.264'
+  problem=codec==='HEVC'?'This browser could not decode HEVC. Switch the phone’s streaming preset to H.264 HD.':'Could not decode this stream. Use Chrome with H.264 and AAC, 1080p or 720p at 30 fps.'
   if(!MediaSource.isTypeSupported(mime))throw Error()
   const media=new MediaSource()
   const opened=new Promise(resolve=>media.addEventListener('sourceopen',resolve,{once:true}))
@@ -79,11 +90,11 @@ async function connectDirect(){
   const buffer=media.addSourceBuffer(mime)
   buffer.onerror=()=>lost(problem)
   const reader=feed.body.getReader()
-  let last=performance.now(),clock=-1
+  let last=performance.now(),clock=-1,bytes=false
   watchdog=setInterval(()=>{
    const now=performance.now()
    if(video.currentTime!==clock){last=now;clock=video.currentTime}
-   if(now-last>6500)lost('Stream stalled. Check the phone and reconnect.')
+   if(now-last>(candidate?6500:15000))lost(bytes?'Playback stalled. Reconnect with an HD H.264 live stream.':'The phone connected but no video keyframe arrived. Restart the phone stream.')
   },500)
   const ready=()=>new Promise(resolve=>buffer.addEventListener('updateend',resolve,{once:true}))
   status('Phone connected · Waiting for a video keyframe…')
@@ -95,10 +106,12 @@ async function connectDirect(){
      buffer.remove(0,video.currentTime-8)
      await ready()
     }
+    if(!bytes){bytes=true;status('Receiving '+codec+' · Starting playback…')}
     buffer.appendBuffer(value)
     await ready()
     if(buffer.buffered.length){
      const edge=buffer.buffered.end(buffer.buffered.length-1)
+     if(video.currentTime<buffer.buffered.start(0))video.currentTime=buffer.buffered.start(0)
      if(edge-video.currentTime>2)video.currentTime=Math.max(0,edge-.65)
     }
    }
@@ -107,18 +120,21 @@ async function connectDirect(){
   await video.play()
   if(signal.aborted)return
   // Route the phone's decoded AAC to the meter and recorder only. No speakers.
-  context=new AudioContext()
-  const node=context.createMediaElementSource(video)
-  const analyser=context.createAnalyser()
-  const destination=context.createMediaStreamDestination()
-  node.connect(analyser)
-  analyser.connect(destination)
-  const audio={direct:true,stream:destination.stream,node,context,analyser,samples:new Float32Array(analyser.fftSize)}
-  candidate=staged={video,blackmagic:'Direct',direct:audio,dispose}
+  let audio=null
+  if(!silent){
+   context=new AudioContext()
+   const node=context.createMediaElementSource(video)
+   const analyser=context.createAnalyser()
+   const destination=context.createMediaStreamDestination()
+   node.connect(analyser)
+   analyser.connect(destination)
+   audio={direct:true,stream:destination.stream,node,context,analyser,samples:new Float32Array(analyser.fftSize)}
+  }
+  candidate=staged={video,blackmagic:'Direct',silent,direct:audio||true,dispose}
   waiting=null
   $('bmZoom').value=1
   $('bmPan').value=$('bmTilt').value=.5
-  status('Direct · '+video.videoWidth+'×'+video.videoHeight+' · AAC audio · Check the meter after applying.')
+  status(codec+' · '+video.videoWidth+'×'+video.videoHeight+(silent?' · No AAC audio. Enable audio in Blackmagic Camera and restart streaming.':' · AAC audio · Check the meter after applying.'))
   controls()
   paint()
  }catch{

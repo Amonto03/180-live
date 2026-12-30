@@ -50,7 +50,7 @@
 #bm b{color:#f6faff}#live #bm button{font-size:13px;padding:9px 12px}
 #bm .choices{display:flex;gap:6px;margin:18px 0}
 #bm .choices button{flex:1}#live #bm button[aria-pressed=true]{border-color:#4999ed;background:#17365a;color:#c5e5ff}
-#bm #bmStatus{font-size:13px;color:#a8d4ff;overflow-wrap:anywhere;margin:13px 0}
+#bm #bmStatus:empty{display:none}#bm #bmStatus{background:#172e45;border-radius:8px;padding:10px;font-size:13px;color:#a8d4ff;overflow-wrap:anywhere;margin:13px 0}
 #bm canvas{display:block;width:100%;background:black;aspect-ratio:16/9;border-radius:8px;max-height:37vh;object-fit:contain}
 #live #bm label{font-size:13px;display:grid;grid-template-columns:80px 1fr;margin:6px 0}
 #bm input{width:100%;accent-color:#40a3ff}
@@ -65,6 +65,7 @@
 </style>
 <dialog id="bm" aria-labelledby="bmTitle">
  <div class="lrow apart"><h2 id="bmTitle">Blackmagic Camera</h2><button id="bmClose">Close</button></div>
+ <p id="bmStatus" role="status"></p>
  <div id="bmSetup">
   <div class="choices">
    <button id="bmDirect" aria-pressed="true">Direct stream</button>
@@ -75,17 +76,18 @@
    <div id="bmGuide">
     <p><b>Phone → Studio · Video + audio</b></p>
     <ol>
-     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver</a>. Unzip it and open the executable. Leave Terminal running.</li>
+     <li>On an Apple silicon Mac, <a href="https://present.thedominicmontoya.com/receiver.zip" download>download 180 Live Receiver 2</a>. Unzip it and open the executable. Leave Terminal running.</li>
      <li>Put the Mac and phone on the same trusted network. Use Chrome here and allow local network access when prompted.</li>
      <li>Choose <b>Connect receiver</b> for a setup QR code. Import the preset into Blackmagic Camera on your phone.</li>
     </ol>
     <p>Development build, not notarized. RTMP and setup use unencrypted local connections. Press Control-C in Terminal to stop the receiver.</p>
    </div>
    <div id="bmPhone" hidden>
-    <b>Scan with your phone’s Camera</b>
+    <p id="bmReceiverVersion" hidden>Older receiver detected. <a href="https://present.thedominicmontoya.com/receiver.zip" download>Download Receiver 2</a> for camera diagnostics. Stop the old copy first.</p>
+    <b>Already streaming? Leave this open.</b>
     <canvas id="bmQR" aria-label="Private phone setup QR code"></canvas>
-    <p>Download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
-    <p>Keep this code private. Reuse your saved preset next time. The code refreshes with the network.</p>
+    <p>For a new phone, scan the code and download the XML to Files. In Blackmagic Camera go to <b>Settings → Live Stream → Platform → Import Stream Settings</b>. Choose <b>180 Live</b>, enable audio and start streaming.</p>
+    <p>Keep this code private. If the phone cannot reach the Mac by name, use the current IP preset on the setup page.</p>
    </div>
   </div>
   <div id="bmMac" hidden>
@@ -113,7 +115,6 @@
   <label>Horizontal<input id="bmPan" type="range" min="0" max="1" step=".005" value=".5"></label>
   <label>Vertical<input id="bmTilt" type="range" min="0" max="1" step=".005" value=".5"></label>
  </div>
- <p id="bmStatus" role="status"></p>
  <div class="lrow apart foot">
   <span class="dim" id="bmMode">H.264 + AAC · Local</span>
   <button id="bmStop" hidden>Disconnect</button>
@@ -1915,7 +1916,7 @@ let lastBlackmagic=false
   $('bmMac').hidden=wired||direct
   $('bmDirect').setAttribute('aria-pressed',String(direct))
   txt('bmMode',direct?'H.264 + AAC · Local':'Video only · Local')
-  txt('bmPicture',direct?'Check the moving picture. Use in Preview replaces both camera and audio inputs. Speaker monitoring stays off.':'Check the 16:9 crop. Keep the source window on the same view and size.')
+  txt('bmPicture',direct&&staged?.silent?'No AAC audio. This preview uses video only. Your existing audio selection stays unchanged.':direct?'Check the moving picture. Use in Preview replaces both camera and audio inputs. Speaker monitoring stays off.':'Check the 16:9 crop. Keep the source window on the same view and size.')
   $('bmHdmi').hidden=!wired
   $('bmWifi').setAttribute('aria-pressed',String(!wired&&!direct))
   $('bmWired').setAttribute('aria-pressed',String(wired))
@@ -1950,7 +1951,7 @@ let lastBlackmagic=false
   status('')
   if(nativeSelected)status('Stop the Mac camera from its Camera menu first.')
   else if(direct){
-   if(inputs.video?.direct)status('Receiving video and audio. Stop the stream in the phone app when finished.')
+   if(inputs.video?.direct)status(inputs.audio?.direct?'Receiving video and audio. Stop the stream in the phone app when finished.':'Direct video connected. No phone audio is selected.')
    else if(recording.active)status('Finish the recording before changing the audio source.')
    else if(location.origin!=='https://present.thedominicmontoya.com'){
     start.disabled=true
@@ -2007,10 +2008,11 @@ async function connectDirect(){
  }
  start.disabled=true
  status('Looking for 180 Live Receiver on this computer…')
- let problem='Start the receiver on this Mac and allow local network access in Chrome, then try again.'
+ let problem='Chrome cannot reach this Mac’s receiver. Check Terminal, then open the site controls beside the address, allow Local network access and reconnect.'
  try{
   if(!window.MediaSource||!window.AudioContext){failed('Use desktop Chrome for direct streaming.');return}
-  let lastPair=''
+  let lastPair='', issue=''
+  const waitingSince=performance.now()
   async function refreshPair(){
    const response=await get('pair')
    if(response.status===503){
@@ -2021,30 +2023,40 @@ async function connectDirect(){
     return
    }
    if(!response.ok)throw Error()
-   const {pair}=await response.json()
+   const {pair,state}=await response.json()
    if(signal.aborted)return
    if(!/^http:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+:18181\/[a-f0-9]{32}$/.test(pair))throw Error()
    if(pair!==lastPair){drawPairQR($('bmQR'),pair);lastPair=pair}
    $('bmPhone').hidden=false
    $('bmGuide').hidden=true
-   status('Receiver ready · Waiting for Blackmagic Camera video and audio…')
+   $('bmReceiverVersion').hidden=!!state
+   if(state==='Phone accepted · Reading stream settings')issue=''
+   const prompt=performance.now()-waitingSince>10000?
+    'No phone stream yet. Check the 180 Live destination, stream key and Local Network permission for Blackmagic Camera.':
+    'Waiting for the phone…'
+   status('Mac connected · '+(issue||(state&&state!=='Waiting for the phone'?state:prompt)))
   }
   await refreshPair()
   if(signal.aborted)return
   let feed,polls=0
   while(!signal.aborted){
-   if(++polls%4===0)await refreshPair()
+   if(++polls%2===0)await refreshPair()
    feed=await get('stream')
    if(feed.status===503)await refreshPair()
-   else if(feed.status!==204)break
+   else if(feed.status===415){
+    issue=(await feed.text()).trim().slice(0,200)+' Listening for a new stream…'
+    if(signal.aborted)return
+    status('Mac connected · '+issue)
+   }else if(feed.status!==204)break
    await delay(1000)
   }
   if(signal.aborted)return
   if(feed.status===409)problem='Another tab is using the receiver. Disconnect that tab first.'
-  if(feed.status===415)problem='Choose H.264 video and enable AAC audio in Blackmagic Camera.'
   if(!feed.ok)throw Error()
   const mime=feed.headers.get('Content-Type')
-  problem='Could not decode this stream. Use Chrome with H.264 and AAC, 1080p or 720p at 30 fps.'
+  const silent=!mime?.includes('mp4a')
+  const codec=mime?.includes('hvc1')?'HEVC':'H.264'
+  problem=codec==='HEVC'?'This browser could not decode HEVC. Switch the phone’s streaming preset to H.264 HD.':'Could not decode this stream. Use Chrome with H.264 and AAC, 1080p or 720p at 30 fps.'
   if(!MediaSource.isTypeSupported(mime))throw Error()
   const media=new MediaSource()
   const opened=new Promise(resolve=>media.addEventListener('sourceopen',resolve,{once:true}))
@@ -2055,11 +2067,11 @@ async function connectDirect(){
   const buffer=media.addSourceBuffer(mime)
   buffer.onerror=()=>lost(problem)
   const reader=feed.body.getReader()
-  let last=performance.now(),clock=-1
+  let last=performance.now(),clock=-1,bytes=false
   watchdog=setInterval(()=>{
    const now=performance.now()
    if(video.currentTime!==clock){last=now;clock=video.currentTime}
-   if(now-last>6500)lost('Stream stalled. Check the phone and reconnect.')
+   if(now-last>(candidate?6500:15000))lost(bytes?'Playback stalled. Reconnect with an HD H.264 live stream.':'The phone connected but no video keyframe arrived. Restart the phone stream.')
   },500)
   const ready=()=>new Promise(resolve=>buffer.addEventListener('updateend',resolve,{once:true}))
   status('Phone connected · Waiting for a video keyframe…')
@@ -2071,10 +2083,12 @@ async function connectDirect(){
      buffer.remove(0,video.currentTime-8)
      await ready()
     }
+    if(!bytes){bytes=true;status('Receiving '+codec+' · Starting playback…')}
     buffer.appendBuffer(value)
     await ready()
     if(buffer.buffered.length){
      const edge=buffer.buffered.end(buffer.buffered.length-1)
+     if(video.currentTime<buffer.buffered.start(0))video.currentTime=buffer.buffered.start(0)
      if(edge-video.currentTime>2)video.currentTime=Math.max(0,edge-.65)
     }
    }
@@ -2083,18 +2097,21 @@ async function connectDirect(){
   await video.play()
   if(signal.aborted)return
   // Route the phone's decoded AAC to the meter and recorder only. No speakers.
-  context=new AudioContext()
-  const node=context.createMediaElementSource(video)
-  const analyser=context.createAnalyser()
-  const destination=context.createMediaStreamDestination()
-  node.connect(analyser)
-  analyser.connect(destination)
-  const audio={direct:true,stream:destination.stream,node,context,analyser,samples:new Float32Array(analyser.fftSize)}
-  candidate=staged={video,blackmagic:'Direct',direct:audio,dispose}
+  let audio=null
+  if(!silent){
+   context=new AudioContext()
+   const node=context.createMediaElementSource(video)
+   const analyser=context.createAnalyser()
+   const destination=context.createMediaStreamDestination()
+   node.connect(analyser)
+   analyser.connect(destination)
+   audio={direct:true,stream:destination.stream,node,context,analyser,samples:new Float32Array(analyser.fftSize)}
+  }
+  candidate=staged={video,blackmagic:'Direct',silent,direct:audio||true,dispose}
   waiting=null
   $('bmZoom').value=1
   $('bmPan').value=$('bmTilt').value=.5
-  status('Direct · '+video.videoWidth+'×'+video.videoHeight+' · AAC audio · Check the meter after applying.')
+  status(codec+' · '+video.videoWidth+'×'+video.videoHeight+(silent?' · No AAC audio. Enable audio in Blackmagic Camera and restart streaming.':' · AAC audio · Check the meter after applying.'))
   controls()
   paint()
  }catch{
@@ -2159,7 +2176,7 @@ async function connectDirect(){
  async function use(){
   const next=staged
   if(!next||nativeSelected||!next.video.videoWidth||(!next.direct&&next.stream.getVideoTracks()[0].readyState!=='live'))return
-  if(next.direct){
+  if(next.direct&&!next.silent){
    if(recording.active||audioPending){status('Finish recording or connecting audio first.');return}
    try{await next.direct.context.resume()}catch{return failed('Could not start audio. Reconnect the receiver.')}
    if(staged!==next)return
@@ -2171,7 +2188,7 @@ async function connectDirect(){
   staged=null
   discard()
   releaseInput('video')
-  if(next.direct){
+  if(next.direct&&!next.silent){
    releaseInput('audio')
    inputs.audio=next.direct
    video.muted=false
@@ -2189,8 +2206,9 @@ async function connectDirect(){
   }
   $('stopVideo').disabled=false
   $('blackmagic').setAttribute('aria-pressed','true')
-  txt('cameraStatus','Blackmagic · '+next.blackmagic+' · '+w+'×'+h)
+  txt('cameraStatus','Blackmagic · '+next.blackmagic+' · '+w+'×'+h+(next.silent?' · No phone audio':''))
   txt('videoInfo','Blackmagic Camera connected. Verify Preview before TAKE.')
+  if(next.silent)toast('Phone video only. Enable AAC audio on the phone and restart its stream.')
   previewCamera()
   refresh()
   dialog.close()

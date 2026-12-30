@@ -30,13 +30,14 @@ def destination():
     return config.findtext('.//url')+'/'+config.findtext('.//key')
 
 
-def publish(url):
+def publish(url, video_only=False):
     # No logging of per-test credentials. Do not point this at a running show.
     return subprocess.Popen([
         'ffmpeg','-nostdin','-v','error','-re','-f','lavfi','-i','testsrc2=s=1280x720:r=30',
         '-f','lavfi','-i','sine=frequency=523:sample_rate=48000','-filter:a','volume=0.4',
         '-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-g','30','-threads','2',
-        '-b:v','2M','-c:a','aac','-b:a','128k','-t','60','-f','flv',url
+        '-b:v','2M', *(['-an'] if video_only else ['-c:a','aac','-b:a','128k']),
+        '-output_ts_offset','180','-t','60','-f','flv',url
     ], stderr=subprocess.DEVNULL)
 
 
@@ -56,6 +57,23 @@ def test(browser, receiver, output):
     click('#bmStart')
     expect(loc('#bmQR')).to_be_visible(timeout=6000)
     assert receiver.poll() is None
+    expect(loc('#bmReceiverVersion')).to_be_hidden()
+    silent = publish(destination(), video_only=True)
+    try:
+        expect(loc('#bmUse')).to_be_visible(timeout=15000)
+        expect(loc('#bmStatus')).to_contain_text('No AAC audio')
+        click('#bmUse')
+        expect(loc('#audioStatus')).to_have_text('No input')
+        expect(loc('#recordSample')).to_be_disabled()
+        expect(loc('#proName')).to_have_text('Standby')
+        print('PASS: video-only phone reaches Preview and cannot create a false audio sample')
+    finally:
+        silent.terminate()
+        silent.wait(timeout=6)
+    expect(loc('#cameraStatus')).to_have_text('Camera lost')
+    click('#blackmagic')
+    click('#bmStart')
+    expect(loc('#bmStatus')).to_contain_text('Listening for a new stream')
     sender = publish(destination())
     try:
         expect(loc('#bmUse')).to_be_visible(timeout=15000)

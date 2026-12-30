@@ -22,7 +22,6 @@ import (
 
 	rtmp "github.com/bluenviron/gortmplib"
 	"github.com/bluenviron/gortmplib/pkg/codecs"
-	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h264"
 	"github.com/bluenviron/mediacommon/v2/pkg/formats/fmp4"
 	"github.com/bluenviron/mediacommon/v2/pkg/formats/fmp4/seekablebuffer"
 	mp4 "github.com/bluenviron/mediacommon/v2/pkg/formats/mp4/codecs"
@@ -91,70 +90,95 @@ func (r *receiver) publisher(c net.Conn) {
 	defer c.Close()
 	defer func() {
 		if recover() != nil {
-			log.Print("Invalid stream. Check encoder settings.")
+			log.Print("Invalid RTMP connection.")
 		}
 	}()
-	c.SetDeadline(time.Now().Add(10 * time.Second))
+	c.SetDeadline(time.Now().Add(15 * time.Second))
 	sc := &rtmp.ServerConn{RW: c}
-	if sc.Initialize() != nil || sc.AcceptConn() != nil || !sc.Publish || strings.ReplaceAll(sc.URL.Path, "//", "/") != "/live/"+r.key {
+	if sc.Initialize() != nil || sc.AcceptConn() != nil || !sc.Publish {
+		return
+	}
+	if strings.ReplaceAll(sc.URL.Path, "//", "/") != "/live/"+r.key {
+		log.Print("Stream key mismatch. Reimport the current preset.")
 		return
 	}
 	f := &feed{}
 	r.mu.Lock()
 	if r.live != nil {
 		r.mu.Unlock()
+		log.Print("A phone is already streaming.")
 		return
 	}
 	r.live = f
 	r.problem = ""
 	r.mu.Unlock()
+	reason := "Could not accept the phone stream. Restart streaming."
 	defer func() {
+		if recover() != nil {
+			reason = "Invalid stream data. Choose the 180 Live H.264 streaming preset."
+		}
 		r.mu.Lock()
 		if f.queue != nil {
 			close(f.queue)
 		}
 		r.live = nil
+		r.problem = reason
 		r.mu.Unlock()
-		log.Print("Phone disconnected")
+		log.Print("Phone disconnected · ", reason)
 	}()
 	if sc.AcceptAction() != nil {
 		return
 	}
-	reader := &rtmp.Reader{Conn: sc}
-	if reader.Initialize() != nil {
+	log.Print("Phone accepted · Reading stream settings")
+	c.SetDeadline(time.Now().Add(15 * time.Second))
+	src := &phoneSource{Conn: sc}
+	reader := &rtmp.Reader{Conn: src}
+	if err := reader.Initialize(); err != nil {
+		reason = src.reason(err)
 		return
 	}
 	var vt, at *rtmp.Track
 	for _, t := range reader.Tracks() {
 		switch t.Codec.(type) {
-		case *codecs.H264:
+		case *codecs.H264, *codecs.H265:
 			vt = t
 		case *codecs.MPEG4Audio:
 			at = t
 		}
 	}
-	if len(reader.Tracks()) != 2 || vt == nil || at == nil {
-		r.mu.Lock()
-		r.problem = "Use H.264 video and enable AAC audio in Blackmagic Camera."
-		r.mu.Unlock()
+	if vt == nil {
+		reason = "No compatible video. Select the 180 Live H.264 streaming preset."
 		return
 	}
-	v, a := vt.Codec.(*codecs.H264), at.Codec.(*codecs.MPEG4Audio).Config
-	if len(v.SPS) < 4 || len(v.PPS) == 0 || a == nil || a.SampleRate < 8000 || a.SampleRate > 96000 {
+	codec, mime, err := videoFormat(vt)
+	if err != nil {
+		reason = "Invalid video settings. Use the 180 Live H.264 HD streaming preset."
 		return
 	}
-	init := fmp4.Init{Tracks: []*fmp4.InitTrack{
-		{ID: 1, TimeScale: 1000, Codec: &mp4.H264{SPS: v.SPS, PPS: v.PPS}},
-		{ID: 2, TimeScale: uint32(a.SampleRate), Codec: &mp4.MPEG4Audio{Config: *a}},
-	}}
+	_, hevc := vt.Codec.(*codecs.H265)
+	label := "H.264"
+	if hevc {
+		label = "HEVC"
+	}
+	init := fmp4.Init{Tracks: []*fmp4.InitTrack{{ID: 1, TimeScale: 1000, Codec: codec}}}
+	rate := 0
+	if at != nil && src.audio {
+		a := at.Codec.(*codecs.MPEG4Audio).Config
+		if a != nil && a.SampleRate >= 8000 && a.SampleRate <= 96000 {
+			rate = a.SampleRate
+			init.Tracks = append(init.Tracks, &fmp4.InitTrack{ID: 2, TimeScale: uint32(rate), Codec: &mp4.MPEG4Audio{Config: *a}})
+			mime += ", mp4a.40.2"
+		}
+	}
 	var b seekablebuffer.Buffer
 	if init.Marshal(&b) != nil {
+		reason = "Could not package phone video. Choose 1080p or 720p H.264 streaming."
 		return
 	}
 	r.mu.Lock()
-	f.rate = a.SampleRate
+	f.rate = rate
 	f.init = b.Bytes()
-	f.mime = fmt.Sprintf("video/mp4; codecs=\"avc1.%x, mp4a.40.2\"", v.SPS[1:4])
+	f.mime = fmt.Sprintf("video/mp4; codecs=\"%s\"", mime)
 	r.mu.Unlock()
 	send := func(p packet) {
 		r.mu.Lock()
@@ -168,18 +192,35 @@ func (r *receiver) publisher(c net.Conn) {
 			}
 		}
 	}
-	reader.OnDataH264(vt, func(pts, dts time.Duration, au [][]byte) {
-		if data, err := h264.AVCC(au).Marshal(); err == nil {
-			send(packet{true, h264.IsRandomAccess(au), pts, dts, data})
+	onVideo := func(pts, dts time.Duration, au [][]byte) {
+		if p, ok := videoPacket(hevc, pts, dts, au); ok {
+			send(p)
 		}
-	})
-	reader.OnDataMPEG4Audio(at, func(pts time.Duration, au []byte) {
-		send(packet{false, false, pts, pts, append([]byte(nil), au...)})
-	})
-	log.Print("Receiving H.264 video + AAC audio")
+	}
+	if hevc {
+		reader.OnDataH265(vt, onVideo)
+	} else {
+		reader.OnDataH264(vt, onVideo)
+	}
+	if at != nil {
+		reader.OnDataMPEG4Audio(at, func(pts time.Duration, au []byte) {
+			if rate > 0 {
+				send(packet{false, false, pts, pts, append([]byte(nil), au...)})
+			}
+		})
+	}
+	if rate > 0 {
+		log.Print("Receiving ", label, " video + AAC audio")
+	} else {
+		log.Print("Receiving ", label, " video only · No AAC audio")
+	}
+	// The MP4 track list is fixed once sent. Late audio must not tear down video.
+	src.videoOnly = rate == 0
+	src.ready = true
 	for {
-		c.SetDeadline(time.Now().Add(7 * time.Second))
-		if reader.Read() != nil {
+		c.SetDeadline(time.Now().Add(12 * time.Second))
+		if err := reader.Read(); err != nil {
+			reason = src.reason(err)
 			return
 		}
 	}
@@ -232,7 +273,10 @@ func stream(w http.ResponseWriter, req *http.Request, f *feed, q chan packet) {
 			}
 			ts := uint64((p.dts - start).Milliseconds())
 			if last != nil {
-				if ts <= vdts || ts-vdts > 3000 {
+				if ts == vdts {
+					continue
+				}
+				if ts < vdts || ts-vdts > 3000 {
 					return
 				}
 				last.Duration = uint32(ts - vdts)
@@ -296,8 +340,15 @@ func (r *receiver) desktop(w http.ResponseWriter, req *http.Request) {
 			r.expires = time.Now().Add(10 * time.Minute)
 		}
 		pair := r.pair
+		state := "Waiting for the phone"
+		if r.live != nil {
+			state = "Phone accepted · Reading stream settings"
+			if r.live.init != nil {
+				state = "Phone streaming"
+			}
+		}
 		r.mu.Unlock()
-		json.NewEncoder(w).Encode(map[string]string{"pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
+		json.NewEncoder(w).Encode(map[string]string{"state": state, "pair": fmt.Sprintf("http://%s:18181/%s", r.ip, pair)})
 	case "/stream":
 		r.mu.Lock()
 		f := r.live
@@ -504,7 +555,7 @@ func main() {
 				setup = serve(phone, r.phone)
 				go r.accept(in)
 				current.Store(r)
-				log.Print("180 Live Receiver ready on ", ip)
+				log.Print("180 Live Receiver 2 ready on ", ip)
 			}
 		}
 		time.Sleep(3 * time.Second)

@@ -15,12 +15,12 @@ const { default: worker } = await import('data:text/javascript;base64,' + Buffer
 async function request(method = 'GET', path = '/') {
   const req = new Request('https://rehearsal.example' + path, { method });
   const res = await worker.fetch(req);
-  assert.equal(res.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(res.headers.get('Cache-Control'), 'private, no-store, no-transform');
   assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
   assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow, noarchive');
   assert.equal(res.headers.get('Permissions-Policy'), 'camera=(), microphone=(), geolocation=()');
-  assert.equal(res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  assert.equal(res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; connect-src 'none'");
   return res;
 }
 

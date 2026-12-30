@@ -4,8 +4,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 SITE = 'https://present.thedominicmontoya.com/'
@@ -40,13 +38,11 @@ def publish():
     cli = [wrangler] if wrangler else ['npx', '--yes', 'wrangler@4.177.0']
     run(*cli, 'deploy', '--config', 'wrangler.jsonc')
     for attempt in range(8):
-        try:
-            with urlopen(SITE, timeout=12) as response:
-                if response.url == SITE and response.status == 200 and response.read() == expected:
-                    print('Verified', SITE, revision[:8])
-                    return
-        except URLError as error:
-            print('Waiting for the public deployment.', error.reason)
+        result = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '12', SITE],
+                                stdout=subprocess.PIPE)
+        if result.returncode == 0 and result.stdout == expected:
+            print('Verified', SITE, revision[:8])
+            return
         time.sleep(3)
     sys.exit('The public response did not match this build. Verify the deployment.')
 

@@ -31,25 +31,26 @@
 @media(max-width:950px){#live .livegrid{grid-template-columns:1fr}#live .tools .spacer{display:none}}
 @media(max-width:640px){#live .tools button{font-size:11px;padding:6px 8px}#live .tools{gap:5px}#live #lstatus{display:none}}
 </style>
-<header id="bar"><strong>180<i>/</i>LIVE</strong><nav><button data-go="live">Studio</button><button data-go="present">180 Present</button><button data-go="setup">Setup</button><button data-go="help">Help</button><button data-go="settings">Settings</button></nav><div class="flag"><span id="recordBadge"></span> LOCAL · OFF AIR</div></header>
+<header id="bar"><strong>180<i>/</i>LIVE</strong><nav><button data-go="live">Studio</button><button data-go="present">180 Present</button><button data-go="setup">Setup</button><button data-go="help">Help</button><button data-go="settings">Settings</button></nav><div class="flag"><span id="recordBadge"></span> <span id="ytState">LOCAL · OFF AIR</span> <button id="ytStop" hidden>Stop test</button></div></header>
 <section class="page active" id="live">
 <div class="lrow apart lhead"><b id="eventName">ONE80 Saturday Night</b><span class="dim" id="lstatus">Local production</span><b id="lclock"></b></div>
 <div class="tools">
 <button id="inputs">Inputs</button><button id="iphone" aria-pressed="false" aria-haspopup="dialog"><svg width="13" height="17" viewBox="0 0 14 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1" width="11" height="18" rx="2.8"/><path d="M5 16.2h4"/></svg>iPhone Camera</button><button id="blackmagic" aria-pressed="false" aria-haspopup="dialog">Blackmagic Camera</button><span class="dim" id="cameraStatus">Stage photo</span>
 <span class="spacer"></span><button id="roomOut">Room ↗</button><button id="programOut">Program ↗</button>
-<button id="recordStart">Record</button><button id="recordStop" hidden>Stop recording</button>
+<button id="ytOpen" hidden aria-haspopup="dialog">YouTube test</button><button id="recordStart">Record</button><button id="recordStop" hidden>Stop recording</button>
 </div>
+<!-- YOUTUBE -->
 <!-- IPHONE -->
 <!-- BLACKMAGIC -->
 <dialog id="devices" aria-labelledby="deviceTitle">
 <div class="lrow apart"><b id="deviceTitle">Local inputs</b><button id="closeInputs">Done</button></div>
-<p class="dim">Choose a device and connect it. Video and audio stay on this device. Inputs remain active until stopped or the page closes.</p>
+<p class="dim">Choose a device and connect it. Check the picture and audio meter before use. Inputs remain active until stopped or the page closes.</p>
 <div class="source"><label>Camera<select id="videoDevice"></select></label>
 <div class="lrow"><button class="lblue" id="connectVideo">Connect camera</button><button id="stopVideo" disabled>Use stage photo</button></div>
 <p class="dim" role="status" id="videoInfo">No camera connected. Check Preview before TAKE.</p></div>
 <div class="source"><label>Audio input<select id="audioDevice"></select></label>
 <div class="lrow"><button class="lblue" id="connectAudio">Connect audio</button><button id="stopAudio" disabled>Disconnect</button></div>
-<p class="dim" role="status" id="audioInfo">Input feeds the meter and new recordings only. No speaker monitoring. Imported clips are muted.</p></div>
+<p class="dim" role="status" id="audioInfo">Check the audio meter before recording. No speaker monitoring. Imported clips are muted.</p></div>
 <button id="refreshDevices">Refresh devices</button>
 </dialog>
 <div id="banner" role="alert" hidden></div>
@@ -65,4 +66,4 @@
 <label>Countdown + intro<input type=file id="introFile" accept="video/*" aria-describedby="introState"></label><div class="dim" role="status" id="introState"></div><label>Video break<input type=file id="videoFile" accept="video/*" aria-describedby="videoState"></label><div class="dim" role="status" id="videoState"></div><label>Offering slide<input type=file id="offerFile" accept="image/*"></label><label>ONE80 logo<input type=file id="logoFile" accept="image/*"></label><label>Stage photo<input type=file id="photoFile" accept="image/*"></label><button id="defaultMedia">Restore sample media</button></div>
 <div class="lcard"><h3>Assisted scene links</h3><p>Present → Live prepares a shot. Live → Present applies a cue on TAKE. An active Worship cue follows new lyrics. Room previews stay independent of camera framing.</p><table id="links"><tr><th>Scene</th><th>Live → Present</th><th>Present → Live</th></tr></table></div>
 <div class="lcard"><h3>Camera framing</h3><label>Preset<select id="framing"></select></label><canvas id="cropView" width="640" height="360" style="width:100%"></canvas><label>Zoom<input id="zoom" type="range" min="1" max="2" step=".01"></label><label>Horizontal<input id="pan" type="range" min="0" max="1" step=".01"></label><label>Vertical<input id="tilt" type="range" min="0" max="1" step=".01"></label><button id="original">Restore shot</button></div>
-<div class="lcard"><h3>Local production</h3><p>Open a Room or Program window from Studio. Move the window to the display you want and double-click the picture to enter full screen. Keep Studio visible. Closing Studio ends both outputs.</p><p>This browser does not publish to YouTube. The drills in Help simulate failures and notifications. Training alerts never contact anyone.</p><button data-go="setup">Show setup</button></div></div></section>
+<div class="lcard"><h3>Local production</h3><p>Open a Room or Program window from Studio. Move the window to the display you want and double-click the picture to enter full screen. Keep Studio visible. Closing Studio ends both outputs.</p><p>Studio starts locally. The drills in Help simulate failures and notifications. Training alerts never contact anyone.</p><button data-go="setup">Show setup</button></div></div></section>

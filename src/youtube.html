@@ -1,0 +1,34 @@
+<style>
+#live #ytOpen{background:#281a24;color:#ffb7ba;border-color:#87414e}
+#bar #ytStop{background:#be2035;color:#fff;padding:7px 12px}
+#bar .flag:has(#ytStop:not([hidden])){background:#40131f;color:#ffdcdf;border-color:#ff5363}
+#ytDialog{margin:auto;width:min(490px,95vw);max-height:94dvh;background:#101924;color:#f4f8ff;border:1px solid #405574;border-radius:16px;padding:22px;box-shadow:0 16px 70px #0009}
+#ytDialog::backdrop{background:#020811cc}
+#ytDialog h2{margin:0;font-size:20px}
+#ytDialog p,#ytDialog ol{color:#c6d5e6;font-size:14px;line-height:1.5}
+#ytDialog ol{padding-left:22px}
+#ytDialog li{margin:8px 0}
+#live #ytDialog label{margin:12px 0;font-size:14px;align-items:baseline}
+#ytDialog input[type=checkbox]{flex-shrink:0;transform:scale(1.2)}
+#ytKey{width:100%;background:#09111c;padding:11px;border-radius:8px;border:1px solid #546e8b}
+#ytDialog #ytSource{background:#182d44;color:#d8ebff;padding:10px;border-radius:8px;overflow-wrap:anywhere}
+#ytDialog #ytIssue{color:#ffd7a1}
+#live #ytStart{background:#bc2038;color:white;border-color:#d64758}
+#ytNotice{background:#2b2330;border-radius:9px;padding:10px;margin-bottom:10px;color:#ffe0c3;font-size:14px}
+</style>
+<dialog id="ytDialog" aria-labelledby="ytTitle">
+ <div class="lrow apart"><h2 id="ytTitle">YouTube test</h2><button id="ytClose">Cancel</button></div>
+ <ol>
+  <li><a href="/youtube.zip" download>Download the Mac helper</a> for Apple silicon. Unzip and open <b>180 Live YouTube</b>. Leave it running. This test build isn’t notarized.</li>
+  <li>In <a href="https://studio.youtube.com" target="_blank" rel="noreferrer">YouTube Studio</a>, end any webcam test. Under <b>Go live → Manage</b>, schedule a <b>Private</b> stream using streaming software. Turn off <b>Auto-start</b>. In Stream settings, copy a dedicated test key.</li>
+ </ol>
+ <p id="ytSource"></p>
+ <div id="ytFallback" hidden><label><input type="checkbox" id="ytSilent">Send a silent test because this browser cannot encode AAC.</label></div>
+ <label for="ytKey">YouTube stream key</label>
+ <input type="password" autocomplete="new-password" spellcheck="false" id="ytKey" placeholder="Paste key here" maxlength="128">
+ <p>The helper sends Program and the indicated audio to YouTube for up to five minutes. Studio clears the key after use. Decline any browser offer to save it. Check the feed in YouTube Studio and keep this tab visible.</p>
+ <label><input type="checkbox" id="ytConfirm">I checked Private and Auto-start off. I understand this sends real media and YouTube controls visibility.</label>
+ <p id="ytIssue" role="alert"></p>
+ <button id="ytStart" disabled>Send test to YouTube</button>
+</dialog>
+<div id="ytNotice" hidden role="status"></div>

@@ -119,7 +119,7 @@ async function connectInput(kind){
    const node=context.createMediaStreamSource(stream)
    node.connect(analyser)
    inputs.audio={stream,context,node,analyser,samples:new Float32Array(analyser.fftSize)}
-   txt('audioInfo',(track.label||'Audio input')+' connected. Recording input only. Monitoring off.')
+   txt('audioInfo',(track.label||'Audio input')+' connected. Monitoring off.')
   }
   log(visual?'Camera connected':'Audio connected')
   deviceList()

@@ -7,8 +7,14 @@ Studio and Present still share one browser process. The public site opens direct
 - Studio can open clean Room and Program windows and connect a browser camera and audio source on request. The meter reads the selected input. There is no speaker monitoring. Connecting or recovering a camera requires a verified TAKE. Switcher settings persist. Device selections do not.
 - Short Program recordings target 1280×720 at 24 fps, with optional input audio. Each ends after five minutes or about 80 MiB. Download files or explicitly keep copies in IndexedDB. Imported clips remain muted.
 - Setup saves a show locally. Checklist, operator, sign-off and running state clear on reload. The opening can start immediately or at 6:50 PM Hobbs time, with a five-minute announcement loop before the countdown. Leave the browser active and computer awake. The built-in countdown has a 30-second sample intro. Accelerated practice remains available.
-- Present includes batch song paste, keyboard slide control, separate room status and an expanded sample rundown. The phone alerts, network and fault exercises are simulated. No YouTube or venue hardware connection is configured.
+- Present includes batch song paste, keyboard slide control, separate room status and an expanded sample rundown. The phone alerts, network and fault exercises are simulated. No venue hardware or YouTube connection starts automatically.
 - Linux Chromium checks cover browser-generated test inputs, independent output canvases, camera recovery, clip encoding with and without audio, recording persistence, show save conflicts, one-use sign-off and Mountain Time scheduling across seasons. The Mac launcher, Safari, real devices, external displays, long sessions and booth routing remain unverified.
+
+## YouTube test in hosted Studio
+
+The hosted app includes a separate test for up to five minutes. It takes an explicit key and privacy confirmation, sends only Program and the selected input or silence to a loopback helper, and uses RTMPS to the fixed YouTube ingest address. No auto-reconnect. The operator must verify the audience and Auto-start in YouTube Studio. The helper cannot confirm visibility or end an event in YouTube Studio. Accelerated practice and automatic openings are excluded. The offline app retains its network policy and omits the encoder.
+
+Linux Chromium and local RTMP tests covered H.264 Program cuts, 720p output and 48 kHz stereo silent AAC. A synthetic mic test checked nonzero stereo samples up to the encoder with a stub for AAC and networking. Go tests covered TLS rejection, origin and host restrictions, timestamps and cancellation. The Apple silicon build is cross-compiled and unnotarized. Real Mac AAC encoding, sync, device permissions and a private YouTube preview still require hardware testing.
 
 ## iPhone demo on Mac
 

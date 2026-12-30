@@ -14,7 +14,10 @@ page='\n'.join([read('live.html').replace('<!-- IPHONE -->',read('iphone.html'))
 # Public rehearsal uses anonymous roles. Keep the original booth fixtures offline.
 web = root / 'cloudflare'
 if web.is_dir():
-    public = page.replace("connect-src 'none'", "connect-src http://127.0.0.1:18180")
+    public = page.replace("connect-src 'none'", "connect-src http://127.0.0.1:18180 ws://127.0.0.1:18182")
+    public = public.replace('<!-- YOUTUBE -->', read('youtube.html')).replace('/*__YOUTUBE__*/',read('youtube.js'))
+    public = public.replace('Studio starts locally.', 'Studio starts locally. A YouTube test needs a separate Mac helper and explicit start.')
+    public = public.replace('Check the picture and audio meter before use.', 'A YouTube test sends Program and the selected audio to YouTube when started.')
     for name, role in [('Anthony','Admin A'), ('Dominic','Admin B'), ('Pastor','Admin C')]:
         public = public.replace(name, role)
     (web/'rehearsal.html').write_text(public, encoding='utf-8')

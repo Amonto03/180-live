@@ -29,7 +29,11 @@ def publish():
     if git('status', '--porcelain'):
         sys.exit('Review and commit the rebuilt rehearsal before publishing.')
     run('node', '--test', 'cloudflare/check.mjs')
-    expected = (ROOT / 'cloudflare/rehearsal.html').read_bytes()
+    expected = {
+        '': (ROOT / 'cloudflare/rehearsal.html').read_bytes(),
+        'receiver.zip': (ROOT / 'cloudflare/receiver.zip').read_bytes(),
+        'youtube.zip': (ROOT / 'cloudflare/assets/youtube.zip').read_bytes(),
+    }
     revision = git('rev-parse', 'HEAD')
     run('git', 'push', 'origin', 'HEAD:refs/heads/rehearsal')
     if git('ls-remote', 'origin', 'refs/heads/rehearsal').split()[0] != revision:
@@ -38,15 +42,14 @@ def publish():
     cli = [wrangler] if wrangler else ['npx', '--yes', 'wrangler@4.177.0']
     run(*cli, 'deploy', '--config', 'wrangler.jsonc')
     for attempt in range(8):
-        result = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '12', SITE],
-                                stdout=subprocess.PIPE)
-        if result.returncode == 0 and result.stdout == expected:
-            package = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '25', SITE+'receiver.zip'],
-                                     stdout=subprocess.PIPE)
-            if package.returncode or package.stdout != (ROOT/'cloudflare/receiver.zip').read_bytes():
-                time.sleep(3)
-                continue
-            print('Verified Studio and Mac receiver', SITE, revision[:8])
+        for path, data in expected.items():
+            result = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time',
+                                     '25' if path else '12', SITE + path], stdout=subprocess.PIPE)
+            if result.returncode or result.stdout != data:
+                print('Waiting for the current build at', SITE + path)
+                break
+        else:
+            print('Verified Studio, Mac receiver and YouTube helper', SITE, revision[:8])
             return
         time.sleep(3)
     sys.exit('The public response did not match this build. Verify the deployment.')

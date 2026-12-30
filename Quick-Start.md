@@ -1,6 +1,6 @@
 # 180 Live • Quick start
 
-Open [the studio](https://present.thedominicmontoya.com/) in a desktop browser or extract the ZIP and open 180-Live.html. Use the HTTPS site for device permissions. The sample show works without a camera or microphone. Edits stay in this browser. YouTube and phone notifications are disconnected.
+Open [the studio](https://present.thedominicmontoya.com/) in a desktop browser or extract the ZIP and open 180-Live.html. Use the HTTPS site for device permissions. The sample show works without a camera or microphone. Edits stay in this browser. YouTube stays disconnected until you explicitly start a test in hosted Studio. Notifications are simulated.
 
 ## 1. Prepare Saturday’s opening
 
@@ -15,6 +15,16 @@ At 6:55 PM the countdown starts, followed by the intro. An imported countdown an
 - **Room and Program** — Open either window from Studio, move it to the intended display and double-click for full screen. Keep the main tab open. Check the room slide independently of Program.
 - **Record** — Press **Record**, then **Stop recording**. Download the clip or choose **Keep in browser** before leaving. Capture targets 720p at 24 fps and ends at five minutes or about 80 MiB. Format depends on your browser. Check the downloaded file before relying on it.
 - **Settings** — Camera framing, scene links and transition choice persist locally. Reselect graphics and muted clips after reloading.
+
+### Private YouTube test
+
+This sends real video to YouTube. Use only a dedicated Private test event with your own test content. A stream key cannot confirm visibility. An instant stream or an event with Auto-start enabled may go live immediately.
+
+1. End any webcam test. In [YouTube Studio](https://studio.youtube.com), choose **Create → Go live → Manage → Schedule stream**. Choose streaming software, set **Private** and turn **Auto-start** off. In **Stream settings → Select stream key**, create a separate test key. Use **Copy** beside the hidden key. Keep it out of chat, screenshots and the repository.
+2. Download [180 Live YouTube](https://present.thedominicmontoya.com/youtube.zip) for Apple silicon. This is an unnotarized development build. Open only if you trust the source and your Mac policy permits it. Unzip, open the executable and leave its Terminal window open.
+3. In [Studio](https://present.thedominicmontoya.com) in current desktop Chrome, check Program. Use **Inputs → Connect audio** for a mic and check the meter. The test sends the selected audio even during Standby. Without an audio input the test is silent. Imported clips remain muted. A camera is optional.
+4. Choose **YouTube test**. Review the source, paste the test key, confirm the YouTube settings and choose **Send test to YouTube**. Allow local network access if prompted. Keep Studio visible beside YouTube Studio. Check the preview in YouTube. Leave **Go live** untouched for a preview-only test.
+5. Try **Slides → TAKE**. Select **Stop test** in the top bar, end any active event in YouTube Studio and quit the helper with Control-C. Sending ends automatically within five minutes. YouTube controls broadcast status and archiving.
 
 ### iPhone Camera on Mac
 

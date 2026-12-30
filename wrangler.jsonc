@@ -7,6 +7,11 @@
     {"pattern":"present.thedominicmontoya.com","custom_domain":true}
   ],
   "preview_urls": false,
+  "assets": {
+    "directory": "./cloudflare/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
   "send_metrics": false,
   "rules": [{"type":"Data","globs":["**/receiver.zip"],"fallthrough":true},{"type":"Text","globs":["**/*.html"],"fallthrough":true}]
 }

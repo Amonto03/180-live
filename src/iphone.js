@@ -161,7 +161,7 @@
    $('stopVideo').disabled=false
    txt('cameraStatus',(namedPhone?'iPhone':'Camera')+' · '+video.videoWidth+'×'+video.videoHeight+(sound?'':' · Video only'))
    txt('videoInfo',next.previewLabel+' connected. Check Preview before TAKE.')
-   txt('audioInfo',mic?mic.label+' connected. Recording input only.':'No microphone selected.')
+   txt('audioInfo',mic?mic.label+' connected.':'No microphone selected.')
    previewCamera()
    dialog.close()
   }catch(e){

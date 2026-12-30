@@ -4,7 +4,7 @@
 
 180 Live and 180 Present run together in a desktop browser. [Open the studio](https://present.thedominicmontoya.com/) or open the extracted [180-Live.html](180-Live.html) offline. The sample show is editable. No account is required.
 
-**Local production only.** Camera, audio input, room and Program windows and short recordings use real browser features. YouTube, venue hardware control and external messages remain disconnected. Keep the existing booth setup in place until verified on location.
+**Local by default.** Camera, audio input, room and Program windows and short recordings use real browser features. The hosted Studio has a separate, opt-in [YouTube test](Quick-Start.md#private-youtube-test) for Apple silicon Macs. The offline build has no YouTube encoder. Venue hardware control and notifications remain disconnected. Keep the existing booth setup in place until verified on location.
 
 ## Try a show
 

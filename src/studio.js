@@ -183,7 +183,7 @@ function refresh(){
 }
 function render(){
  if(page!=='live'){
-  if(recording.active)draw($('prog'),'program')
+  if(recording.active||youtube?.active)draw($('prog'),'program')
   return
  }
  draw($('prev'),'preview');draw($('prog'),'program');draw($('smallRoom'),'room')
@@ -214,6 +214,7 @@ function fault(k){
  log('Simulated loss · '+k);window.notifyTeam?.({camera:'Camera disconnected',internet:'Internet disconnected',audio:'No livestream audio'}[k]);refresh()
 }
 function reset(){
+ if(youtube?.active)youtube.stop()
  scheduledAt=null;lockedClock=false;$('rate').disabled=false
  phase='idle';paused=false;time=0;elapsed=0
  failed.delete('internet');failed.delete('audio')
@@ -236,6 +237,7 @@ function openingTime(date){
  return NaN
 }
 function arm(opts){
+ if(youtube?.active){toast('Stop the YouTube test before running an opening.');return false}
  const start=opts.scheduled?openingTime(opts.showDate):null
  if(opts.scheduled&&!(start>Date.now())){toast('Choose a future show date or start announcements now.');return false}
  if(phase!=='idle'&&!confirm('Replace the active opening?'))return false
@@ -277,7 +279,7 @@ function tick(){
  else if(phase==='intro'&&!media.intro){elapsed+=delta;if(elapsed>=330)onEnd()}
  const speed=+$('rate').value
  txt('lclock',hobbsClock.format(new Date())+' · Hobbs')
- txt('lstatus',scheduledAt?'Scheduled · 6:50 PM Hobbs':phase==='idle'?'Local production':speed>1?'Practice · '+speed+'×':'Local · real time')
+ txt('lstatus',youtube?.active?'YouTube test':scheduledAt?'Scheduled · 6:50 PM Hobbs':phase==='idle'?'Local production':speed>1?'Practice · '+speed+'×':'Local · real time')
  $('hold').disabled=!['armed','ads'].includes(phase);txt('hold',paused?'▶ Resume':'Ⅱ Hold')
  txt('phase',paused?'Opening held':({idle:'Opening',armed:'Opening armed',ads:'Announcement loop',intro:'Countdown + intro',manual:'Manual controls'})[phase])
  txt('phaseInfo',paused?'Press Resume when ready.':({idle:'6:50 announcements · 6:55 countdown + intro',armed:scheduledAt?'Announcements · '+new Date(scheduledAt).toLocaleDateString('en-US',{timeZone:'America/Denver'})+' · 6:50 PM Hobbs':'Announcements in '+duration(-time),ads:'Countdown in '+duration(300-time),intro:(unavailable()||recover?'Standby in ':'Camera in ')+duration((media.intro?.duration||330)-elapsed)+(media.intro?' · media plays at 1×':''),manual:'Select a scene and press TAKE.'})[phase])
@@ -287,6 +289,7 @@ function tick(){
  drawOutputs()
  if(page==='settings')draw($('cropView'),'preset',+$('framing').value)
  render()
+ youtube?.frame()
 }
 click('hold',()=>{paused=!paused;log(paused?'Hold':'Resume');if(!paused&&phase==='ads')startIntro();if(!paused&&phase==='armed')time=Math.min(0,time)})
 click('quick',()=>{if(phase==='idle')arm({title:name,quick:true,name:'Studio'});else{log('Ended opening');reset()}})
@@ -414,6 +417,8 @@ window.receiveCamera=(data,state='sample')=>{
 /*__IPHONE__*/
 /*__RECORDING__*/
 const recording=createRecorder()
+let youtube=null
+/*__YOUTUBE__*/
 window.studio={go,draw,arm,fault,cameraNotice,openOutput,roomState:()=>({scene:room,text:roomText}),lyrics(s){
  lyric=s
  if(!s){roomText='';if(rules[preview]?.[1])pending='';if(rules[program]?.[1])liveText=''}

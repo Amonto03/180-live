@@ -2,7 +2,7 @@
 
 [Open 180 Live and 180 Present](https://present.thedominicmontoya.com/). This dedicated Worker serves the local studio with editable samples at the root URL. Anyone with the link can open it. The site requires no login. The optional profile and PIN exercise in Setup has no effect on website access.
 
-The Worker serves the generated app and the packaged Apple silicon receiver at `/receiver.zip`. Phone setup and media transport are local to the receiver. The repository remains private. The public build substitutes generic administrator names. Do not put personal information, private assets, keys or booth credentials in the browser bundle. Slide edits and imported media stay on the device. Back up slides before changing browsers.
+The Worker serves the generated app and the packaged Apple silicon receiver at `/receiver.zip`. The only Worker asset is the separate YouTube helper at `/youtube.zip`. Rebuild it with `python3 receiver/package.py youtube` after editing `receiver/youtube`. Verify with `python3 check_youtube.py` and `python3 check_youtube_audio.py` after building the site. The tests use synthetic inputs and local destinations. Phone setup and media transport are local to the receiver. The repository remains private. The public build substitutes generic administrator names. Do not put personal information, private assets, keys or booth credentials in the browser bundle. The optional YouTube test sends the Program composition, including visible slides and imported content, and the selected audio through the local Mac helper to YouTube. No stream key or media is routed through the Worker. Back up slides before changing browsers.
 
 ## Publish tested changes
 

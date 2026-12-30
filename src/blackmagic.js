@@ -173,7 +173,7 @@ let lastBlackmagic=false
    releaseInput('audio')
    inputs.audio=next.direct
    video.muted=false
-   txt('audioInfo','Blackmagic Camera · AAC connected. Recording input only.')
+   txt('audioInfo','Blackmagic Camera · AAC connected.')
   }
   inputs.video=next
   browserLost=false

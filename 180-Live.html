@@ -35,10 +35,42 @@
 <section class="page active" id="live">
 <div class="lrow apart lhead"><b id="eventName">ONE80 Saturday Night</b><span class="dim" id="lstatus">Local production</span><b id="lclock"></b></div>
 <div class="tools">
-<button id="inputs">Inputs</button><button id="blackmagic" aria-pressed="false" aria-haspopup="dialog">Blackmagic Camera</button><span class="dim" id="cameraStatus">Stage photo</span>
+<button id="inputs">Inputs</button><button id="iphone" aria-pressed="false" aria-haspopup="dialog"><svg width="13" height="17" viewBox="0 0 14 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1" width="11" height="18" rx="2.8"/><path d="M5 16.2h4"/></svg>iPhone Camera</button><button id="blackmagic" aria-pressed="false" aria-haspopup="dialog">Blackmagic Camera</button><span class="dim" id="cameraStatus">Stage photo</span>
 <span class="spacer"></span><button id="roomOut">Room ↗</button><button id="programOut">Program ↗</button>
 <button id="recordStart">Record</button><button id="recordStop" hidden>Stop recording</button>
 </div>
+<style>
+#live #iphone{display:inline-flex;gap:7px;align-items:center;border-color:#4574a4;background:#183a5e;color:#dcefff}
+#live #iphone[aria-pressed=true]{background:#10372d;color:#8ff6ce;border-color:#30a679}
+#iphoneDialog{width:min(480px,95vw);max-height:94dvh;background:#101924;color:#f4f8ff;border:1px solid #374e68;border-radius:16px;margin:auto;padding:22px;box-shadow:0 16px 70px #0009}
+#iphoneDialog::backdrop{background:#020811ce}
+#iphoneDialog h2{font-size:20px;margin:0}
+#iphoneDialog p{color:#c3d1e3;line-height:1.5;font-size:14px}
+#iphoneDialog #iphoneNote{padding:10px 12px;background:#172e45;color:#c5e4ff;border-radius:8px;overflow-wrap:anywhere}
+#live #iphoneDialog label{display:grid;margin-top:12px;font-weight:600;gap:5px;font-size:14px}
+#iphoneDialog select{width:100%;min-width:0;text-overflow:ellipsis;font-weight:400}
+#iphoneDialog .foot{border-top:1px solid #354354;padding-top:14px;margin-top:16px}
+#live #iphoneDialog button{font-size:13px;padding:9px 12px}
+#iphoneDisconnect{color:#ffb8b8;border-color:#955050}
+</style>
+<dialog id="iphoneDialog" aria-labelledby="iphoneTitle">
+ <div class="lrow apart"><h2 id="iphoneTitle">iPhone Camera</h2><button id="iphoneClose">Close</button></div>
+ <p>Use Apple Continuity Camera. Quit Blackmagic Camera, lock the iPhone and place it sideways near your Mac with the rear cameras facing the scene.</p>
+ <p id="iphoneNote" role="status"></p>
+ <button id="iphoneGrant" hidden>Allow camera &amp; microphone</button>
+ <div id="iphoneChoices" hidden>
+  <label>Camera<select id="iphoneVideo"></select></label>
+  <label>Microphone<select id="iphoneAudio"></select></label>
+  <p>Connect replaces the selected inputs. Check the picture and level before TAKE. Speakers stay silent.</p>
+ </div>
+ <details><summary>iPhone missing?</summary><p>Use the same Apple Account on both devices. Turn on Wi-Fi and Bluetooth, or connect with a USB cable and trust the Mac. On iPhone, check Settings → General → AirPlay &amp; Continuity → Continuity Camera. Then click Refresh.</p></details>
+ <div class="lrow apart foot">
+  <button id="iphoneRefresh">Refresh</button>
+  <button id="iphoneDisconnect" hidden>Disconnect</button>
+  <button id="iphoneConnect" class="lblue" disabled>Connect to Preview</button>
+ </div>
+</dialog>
+
 <style>
 #live #blackmagic{display:inline-flex;align-items:center;gap:7px;background:#192f46;color:#b6ddff;border-color:#345775}
 #live #blackmagic:before{content:"";width:8px;height:13px;border:1.6px solid currentColor;border-radius:3px}
@@ -1247,13 +1279,14 @@ let source='sample'
 const cameraDrill=()=>failed.has('camera')
 const unavailable=()=>cameraDrill()||source==='waiting'||source==='lost'
 function cameraNotice(){
+ if(browserLost&&lastIPhone)return 'iPhone disconnected · reconnect in iPhone Camera and check Preview before TAKE'
  if(browserLost&&lastBlackmagic)return 'Blackmagic input lost · reconnect in Blackmagic Camera and verify Preview before TAKE'
  if(browserLost)return 'Camera unavailable · reconnect in Inputs or select the stage photo'
  if(source==='lost')return 'Camera lost · reconnect and select it in the Mac Camera menu, or choose Use Sample'
  if(source==='waiting')return nativeSelected?'Waiting for a picture from the Mac camera':'Waiting for a picture from the camera'
  if(failed.has('camera'))return 'Camera loss simulated · restore in Help'
  if(!recover)return ''
- if(source==='sample'&&isCam(preview))return 'Preview uses the stage photo. Choose Blackmagic Camera to connect your phone.'
+ if(source==='sample'&&isCam(preview))return 'Preview uses the stage photo. Choose iPhone Camera to connect your phone.'
  return isCam(preview)?'Check the picture in Studio Preview before TAKE':'Camera ready · select Camera in Studio and verify before TAKE'
 }
 function blockCamera(){
@@ -1395,7 +1428,7 @@ function take(force=false){
 function label(s,n){return s==='Camera'?s+' · '+labels[n]:s}
 function refresh(){
  $('preSource').hidden=!isCam(preview)||unavailable()
- txt('preSource',source==='sample'?'Stage photo':inputs.video?.blackmagic?'Blackmagic Camera':nativeSelected?'Mac camera':'Camera input')
+ txt('preSource',source==='sample'?'Stage photo':inputs.video?.iphone?inputs.video.previewLabel:inputs.video?.blackmagic?'Blackmagic Camera':nativeSelected?'Mac camera':'Camera input')
  txt('preName',label(preview,pShot));txt('proName',label(program,shot));txt('roomLabel',room==='Standby'?'ONE80 logo':room)
  sceneBtns.forEach((b,i)=>{b.className=program===list[i]?'on':preview===list[i]?'pr':''})
  presetBtns.forEach((b,i)=>b.className=program==='Camera'&&i===shot?'on':preview==='Camera'&&i===pShot?'pr':'')
@@ -1643,6 +1676,7 @@ const getAudioStream = () => inputs.audio?.stream || null
 const stopTracks = stream => stream?.getTracks().forEach(t=>t.stop())
 let audioPending = false
 let browserLost = false
+let lastIPhone = false
 let nativeSelected = false
 
 async function deviceList(){
@@ -1664,6 +1698,9 @@ function releaseInput(kind){
  const input=inputs[kind]
  inputs[kind]=null
  if(kind==='video'){
+  lastIPhone=!!input?.iphone
+  $('iphone').setAttribute('aria-pressed','false')
+  if(input?.phoneAudio&&inputs.audio===input.phoneAudio)audioOff()
   lastBlackmagic=!!input?.blackmagic
   $('blackmagic').setAttribute('aria-pressed','false')
  }
@@ -2268,6 +2305,182 @@ async function connectDirect(toPreview){
  window.addEventListener('pagehide',discard)
 })()
 
+// Continuity Camera appears as named macOS inputs. No RTMP, LAN access or
+// receiver. Never substitute a default camera for a missing phone.
+;(()=>{
+ const dialog=$('iphoneDialog'), videoList=$('iphoneVideo'), audioList=$('iphoneAudio')
+ const connect=$('iphoneConnect'), grant=$('iphoneGrant'), disconnect=$('iphoneDisconnect')
+ const note=s=>txt('iphoneNote',s)
+ const isPhone=d=>/iphone|continuity camera/i.test(d.label)&&!/desk view/i.test(d.label)
+ let revision=0,busy=false,cancelPending
+ function lock(){
+  return nativeSelected||recording.active||audioPending||source==='waiting'
+ }
+ function controls(){
+  connect.disabled=busy||lock()||!videoList.value||!audioList.value
+  grant.disabled=$('iphoneRefresh').disabled=busy||lock()
+  disconnect.hidden=!inputs.video?.iphone
+  disconnect.disabled=busy||recording.active
+  videoList.disabled=audioList.disabled=busy
+ }
+ function fill(select,items,kind){
+  const old=select.value
+  const named=items.filter(d=>d.kind===kind+'input'&&d.deviceId&&d.deviceId!=='default'&&d.label)
+  const matches=named.filter(isPhone)
+  select.replaceChildren(new Option(kind==='video'?'Choose iPhone Camera':'Choose microphone',''))
+  for(const d of matches)select.add(new Option(d.label,d.deviceId))
+  if(kind==='video'){
+   // A renamed phone can appear as e.g. “Booth Camera”. Offer an
+   // explicit choice without ever auto-selecting a nonmatching camera.
+   const other=document.createElement('optgroup')
+   other.label='Other names (renamed iPhone)'
+   for(const d of named)if(!isPhone(d)&&!/built.in|facetime|desk view/i.test(d.label))other.append(new Option(d.label,d.deviceId))
+   if(other.children.length)select.append(other)
+  }
+  if(kind==='audio'){
+   for(const d of named)if(!isPhone(d))select.add(new Option(d.label,d.deviceId))
+   select.add(new Option('Video only','silent'))
+  }
+  if([...select.options].some(o=>old&&o.value===old))select.value=old
+  else if(matches.length===1)select.value=matches[0].deviceId
+ }
+ async function scan(){
+  if(busy||!dialog.open)return
+  const id=++revision
+  controls()
+  if(lock()){
+   note(nativeSelected?'Stop the Mac camera from its Camera menu first.':'Finish the current recording or device connection first.')
+   return
+  }
+  if(!devices?.getUserMedia){note('Open Studio in Chrome on your Mac and allow camera access.');return}
+  let all
+  try{all=await devices.enumerateDevices()}catch{all=[]}
+  if(id!==revision||!dialog.open)return
+  fill(videoList,all,'video')
+  fill(audioList,all,'audio')
+  const hidden=kind=>!all.some(d=>d.kind===kind+'input'&&d.label&&d.deviceId)
+  grant.hidden=!hidden('video')&&!hidden('audio')
+  $('iphoneChoices').hidden=hidden('video')&&!videoList.value
+  if(inputs.video?.iphone)note('iPhone connected. To use another device, choose it below.')
+  else if(!grant.hidden)note('Allow Chrome to list devices. This briefly activates the default inputs, then releases them. Nothing is recorded.')
+  else if(!videoList.value)note(videoList.options.length>1?'Choose your iPhone below.':'No iPhone camera detected. Try a USB cable, then Refresh.')
+  else note(audioList.value?'Ready for Preview. Check the selected devices below.':'Choose a microphone or select Video only.')
+  controls()
+ }
+ grant.onclick=async()=>{
+  if(busy||lock())return
+  busy=true
+  const id=++revision
+  controls()
+  note('Waiting for Chrome permission…')
+  let stream,problem
+  try{
+   stream=await devices.getUserMedia({video:true,audio:true})
+  }catch(e){problem=inputError(e)}
+  finally{stopTracks(stream)}
+  if(id!==revision||!dialog.open)return
+  busy=false
+  await scan()
+  if(problem&&dialog.open&&!busy)note(problem+' Check camera and microphone permissions in Chrome.')
+ }
+ connect.onclick=async()=>{
+  if(connect.disabled||lock()||busy)return
+  const cameraID=videoList.value,micID=audioList.value
+  const sound=micID!=='silent'
+  if(!cameraID||!micID)return
+  const namedPhone=isPhone(videoList.selectedOptions[0])
+  const id=++revision
+  busy=true
+  controls()
+  note('Waiting for the iPhone picture…')
+  let stream,ctx,timer,adopted=false
+  const video=document.createElement('video')
+  video.muted=true
+  video.playsInline=true
+  const cancel=()=>{
+   clearTimeout(timer)
+   if(adopted)return
+   stopTracks(stream)
+   video.pause()
+   video.srcObject=null
+   if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
+  }
+  cancelPending=cancel
+  try{
+   if(sound){
+    ctx=new AudioContext()
+    await ctx.resume()
+   }
+   if(id!==revision||!dialog.open)return
+   stream=await devices.getUserMedia({
+    video:{deviceId:{exact:cameraID},width:{ideal:1920},height:{ideal:1080}},
+    audio:sound?{deviceId:{exact:micID},echoCancellation:false,autoGainControl:false,noiseSuppression:false}:false
+   })
+   if(id!==revision||!dialog.open)return
+   const cam=stream.getVideoTracks()[0],mic=stream.getAudioTracks()[0]
+   if(!cam||cam.getSettings().deviceId!==cameraID||(sound&&(!mic||mic.getSettings().deviceId!==micID)))throw Error()
+   const picture=new MediaStream([cam])
+   video.srcObject=picture
+   await Promise.race([video.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error()),12000)})])
+   if(id!==revision||!dialog.open)return
+   if(!video.videoWidth||lock()||stream.getTracks().some(t=>t.readyState!=='live'||t.muted))throw Error()
+   let audio=null
+   if(sound){
+    const feed=new MediaStream([mic]),analyser=ctx.createAnalyser(),node=ctx.createMediaStreamSource(feed)
+    node.connect(analyser)
+    audio={stream:feed,context:ctx,node,analyser,samples:new Float32Array(analyser.fftSize)}
+   }
+   const next={video,stream:picture,iphone:true,phoneAudio:audio,previewLabel:namedPhone?'iPhone Camera':'Selected camera'}
+   cam.onended=cam.onmute=video.onerror=()=>{if(inputs.video===next)cameraOff(true)}
+   if(mic)mic.onended=mic.onmute=()=>{if(inputs.audio===audio)audioOff(true)}
+   // Hold existing inputs until the replacement is playable. Only the
+   // operator's next TAKE may put this new picture in Program.
+   releaseInput('video')
+   releaseInput('audio')
+   blockCamera()
+   inputs.video=next
+   inputs.audio=audio
+   adopted=true
+   camera=video
+   source='connected'
+   browserLost=false
+   $('iphone').setAttribute('aria-pressed','true')
+   $('stopVideo').disabled=false
+   txt('cameraStatus',(namedPhone?'iPhone':'Camera')+' · '+video.videoWidth+'×'+video.videoHeight+(sound?'':' · Video only'))
+   txt('videoInfo',next.previewLabel+' connected. Check Preview before TAKE.')
+   txt('audioInfo',mic?mic.label+' connected. Recording input only.':'No microphone selected.')
+   previewCamera()
+   dialog.close()
+  }catch(e){
+   if(id===revision&&dialog.open)note(inputError(e)+' Make sure the iPhone is locked and available. Try Refresh.')
+  }finally{
+   cancel()
+   if(id===revision){busy=false;cancelPending=null;controls()}
+  }
+ }
+ videoList.onchange=audioList.onchange=controls
+ click('iphone',()=>{
+  dialog.showModal()
+  videoList.replaceChildren()
+  audioList.replaceChildren()
+  $('iphoneChoices').hidden=grant.hidden=true
+  note('Looking for your iPhone…')
+  scan()
+ })
+ click('iphoneRefresh',scan)
+ click('iphoneClose',()=>dialog.close())
+ click('iphoneDisconnect',()=>{if(inputs.video?.iphone&&!recording.active){cameraOff();dialog.close()}})
+ function discard(){
+  revision++
+  busy=false
+  cancelPending?.()
+  cancelPending=null
+ }
+ dialog.addEventListener('close',discard)
+ window.addEventListener('pagehide',discard)
+ devices?.addEventListener?.('devicechange',scan)
+})()
+
 // An explicit, short Program capture. Only the canvas track belongs to us.
 // Audio is borrowed from the selected input and never sent to a speaker.
 function createRecorder(){
@@ -2281,7 +2494,8 @@ function createRecorder(){
  sample.hidden=true
  start.before(sample)
  const direct=()=>inputs.video?.blackmagic==='Direct'
- const approved=()=>direct()&&inputs.audio?.direct&&isCam(program)&&!recover&&!unavailable()
+ const phoneAudio=()=>inputs.video?.iphone?inputs.video.phoneAudio&&inputs.audio===inputs.video.phoneAudio:direct()&&inputs.audio?.direct
+ const approved=()=>phoneAudio()&&isCam(program)&&!recover&&!unavailable()
  const audioTrack=()=>getAudioStream()?.getAudioTracks().find(t=>t.readyState==='live')
  const review=document.createElement('dialog')
  review.id='recordReview'
@@ -2328,10 +2542,10 @@ function createRecorder(){
   if(!session)badge.textContent=''
  }
  function update(){
-  const hidden=!!session||!direct()
+  const hidden=!!session||(!direct()&&!inputs.video?.iphone)
   if(sample.hidden!==hidden)sample.hidden=hidden
   if(!hidden){
-   const label=!inputs.audio?.direct||!audioTrack()?'Sample needs audio':approved()?'Record 10s sample':'TAKE before sample'
+   const label=!phoneAudio()||!audioTrack()?'Sample needs audio':approved()?'Record 10s sample':'TAKE before sample'
    if(label!==sample.textContent)sample.textContent=label
    sample.disabled=start.disabled||!approved()||!audioTrack()
   }
@@ -2344,7 +2558,7 @@ function createRecorder(){
   if(seconds===session.seconds)return
   session.seconds=seconds
   badge.textContent='● REC '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
-  tell((session.sample?'Blackmagic sample':'Recording Program')+' · '+(session.audio?'with selected audio':'video only')+' · '+(session.limit-seconds)+'s left')
+  tell((session.sample?(session.source?.iphone?'iPhone sample':'Blackmagic sample'):'Recording Program')+' · '+(session.audio?'with selected audio':'video only')+' · '+(session.limit-seconds)+'s left')
  }
  function renderClips(){
   latest.hidden=!clips.length
@@ -2442,7 +2656,7 @@ function createRecorder(){
  }
  function begin(isSample=false){
   if(start.disabled||session)return
-  if(isSample&&(!approved()||!audioTrack()))return toast('Check Blackmagic audio and TAKE the camera before recording a sample.')
+  if(isSample&&(!approved()||!audioTrack()))return toast('Check camera audio and TAKE the camera before recording a sample.')
   if(review.open)closeReview()
   let video
   try{

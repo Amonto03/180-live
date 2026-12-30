@@ -11,7 +11,8 @@ function createRecorder(){
  sample.hidden=true
  start.before(sample)
  const direct=()=>inputs.video?.blackmagic==='Direct'
- const approved=()=>direct()&&inputs.audio?.direct&&isCam(program)&&!recover&&!unavailable()
+ const phoneAudio=()=>inputs.video?.iphone?inputs.video.phoneAudio&&inputs.audio===inputs.video.phoneAudio:direct()&&inputs.audio?.direct
+ const approved=()=>phoneAudio()&&isCam(program)&&!recover&&!unavailable()
  const audioTrack=()=>getAudioStream()?.getAudioTracks().find(t=>t.readyState==='live')
  const review=document.createElement('dialog')
  review.id='recordReview'
@@ -58,10 +59,10 @@ function createRecorder(){
   if(!session)badge.textContent=''
  }
  function update(){
-  const hidden=!!session||!direct()
+  const hidden=!!session||(!direct()&&!inputs.video?.iphone)
   if(sample.hidden!==hidden)sample.hidden=hidden
   if(!hidden){
-   const label=!inputs.audio?.direct||!audioTrack()?'Sample needs audio':approved()?'Record 10s sample':'TAKE before sample'
+   const label=!phoneAudio()||!audioTrack()?'Sample needs audio':approved()?'Record 10s sample':'TAKE before sample'
    if(label!==sample.textContent)sample.textContent=label
    sample.disabled=start.disabled||!approved()||!audioTrack()
   }
@@ -74,7 +75,7 @@ function createRecorder(){
   if(seconds===session.seconds)return
   session.seconds=seconds
   badge.textContent='● REC '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
-  tell((session.sample?'Blackmagic sample':'Recording Program')+' · '+(session.audio?'with selected audio':'video only')+' · '+(session.limit-seconds)+'s left')
+  tell((session.sample?(session.source?.iphone?'iPhone sample':'Blackmagic sample'):'Recording Program')+' · '+(session.audio?'with selected audio':'video only')+' · '+(session.limit-seconds)+'s left')
  }
  function renderClips(){
   latest.hidden=!clips.length
@@ -172,7 +173,7 @@ function createRecorder(){
  }
  function begin(isSample=false){
   if(start.disabled||session)return
-  if(isSample&&(!approved()||!audioTrack()))return toast('Check Blackmagic audio and TAKE the camera before recording a sample.')
+  if(isSample&&(!approved()||!audioTrack()))return toast('Check camera audio and TAKE the camera before recording a sample.')
   if(review.open)closeReview()
   let video
   try{

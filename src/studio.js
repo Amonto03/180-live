@@ -19,13 +19,14 @@ let source='sample'
 const cameraDrill=()=>failed.has('camera')
 const unavailable=()=>cameraDrill()||source==='waiting'||source==='lost'
 function cameraNotice(){
+ if(browserLost&&lastIPhone)return 'iPhone disconnected · reconnect in iPhone Camera and check Preview before TAKE'
  if(browserLost&&lastBlackmagic)return 'Blackmagic input lost · reconnect in Blackmagic Camera and verify Preview before TAKE'
  if(browserLost)return 'Camera unavailable · reconnect in Inputs or select the stage photo'
  if(source==='lost')return 'Camera lost · reconnect and select it in the Mac Camera menu, or choose Use Sample'
  if(source==='waiting')return nativeSelected?'Waiting for a picture from the Mac camera':'Waiting for a picture from the camera'
  if(failed.has('camera'))return 'Camera loss simulated · restore in Help'
  if(!recover)return ''
- if(source==='sample'&&isCam(preview))return 'Preview uses the stage photo. Choose Blackmagic Camera to connect your phone.'
+ if(source==='sample'&&isCam(preview))return 'Preview uses the stage photo. Choose iPhone Camera to connect your phone.'
  return isCam(preview)?'Check the picture in Studio Preview before TAKE':'Camera ready · select Camera in Studio and verify before TAKE'
 }
 function blockCamera(){
@@ -167,7 +168,7 @@ function take(force=false){
 function label(s,n){return s==='Camera'?s+' · '+labels[n]:s}
 function refresh(){
  $('preSource').hidden=!isCam(preview)||unavailable()
- txt('preSource',source==='sample'?'Stage photo':inputs.video?.blackmagic?'Blackmagic Camera':nativeSelected?'Mac camera':'Camera input')
+ txt('preSource',source==='sample'?'Stage photo':inputs.video?.iphone?inputs.video.previewLabel:inputs.video?.blackmagic?'Blackmagic Camera':nativeSelected?'Mac camera':'Camera input')
  txt('preName',label(preview,pShot));txt('proName',label(program,shot));txt('roomLabel',room==='Standby'?'ONE80 logo':room)
  sceneBtns.forEach((b,i)=>{b.className=program===list[i]?'on':preview===list[i]?'pr':''})
  presetBtns.forEach((b,i)=>b.className=program==='Camera'&&i===shot?'on':preview==='Camera'&&i===pShot?'pr':'')
@@ -410,6 +411,7 @@ window.receiveCamera=(data,state='sample')=>{
 /*__DEVICES__*/
 /*__QR__*/
 /*__BLACKMAGIC__*/
+/*__IPHONE__*/
 /*__RECORDING__*/
 const recording=createRecorder()
 window.studio={go,draw,arm,fault,cameraNotice,openOutput,roomState:()=>({scene:room,text:roomText}),lyrics(s){

@@ -16,6 +16,14 @@ At 6:55 PM the countdown starts, followed by the intro. An imported countdown an
 - **Record** — Press **Record**, then **Stop recording**. Download the clip or choose **Keep in browser** before leaving. Capture targets 720p at 24 fps and ends at five minutes or about 80 MiB. Format depends on your browser. Check the downloaded file before relying on it.
 - **Settings** — Camera framing, scene links and transition choice persist locally. Reselect graphics and muted clips after reloading.
 
+### iPhone Camera on Mac
+
+1. Stop the Blackmagic stream, close Blackmagic Camera and quit the receiver if running. With [Apple Continuity Camera](https://support.apple.com/en-us/102546), the Mac and iPhone need the same Apple Account with two-factor authentication. Turn on Wi-Fi and Bluetooth. Lock the iPhone and mount it horizontally near the Mac with its rear cameras facing the scene.
+2. Open Studio in desktop Chrome. Choose **iPhone Camera** and allow camera and microphone access if prompted. The permission step can briefly activate the default inputs. Studio releases them before connecting the devices you choose.
+3. Check the camera and microphone names, then choose **Connect to Preview**. If the iPhone is missing, connect with a USB data cable, trust the Mac, lock the iPhone again and press **Refresh**. A renamed phone may appear under its custom name.
+4. Verify motion in Preview and watch the audio meter while speaking. Choose **TAKE → Record 10s sample**. In Program recordings, use **Review** or **Download**. Review starts muted. Video only supports normal recording without a mic.
+5. Choose **iPhone Camera → Disconnect** to release the phone. Reconnecting requires a new TAKE. No receiver, QR code or window sharing is needed for this option.
+
 ### Direct Blackmagic Camera stream
 
 1. On an Apple silicon Mac, [download the 180 Live Receiver](https://present.thedominicmontoya.com/receiver.zip), unzip it and open the executable. This development build is not notarized. Leave Terminal open. Allow incoming connections if prompted. Keep the Mac and phone on a trusted local network. RTMP and the XML transfer are unencrypted.

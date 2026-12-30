@@ -10,6 +10,12 @@ Studio and Present still share one browser process. The public site opens direct
 - Present includes batch song paste, keyboard slide control, separate room status and an expanded sample rundown. The phone alerts, network and fault exercises are simulated. No YouTube or venue hardware connection is configured.
 - Linux Chromium checks cover browser-generated test inputs, independent output canvases, camera recovery, clip encoding with and without audio, recording persistence, show save conflicts, one-use sign-off and Mountain Time scheduling across seasons. The Mac launcher, Safari, real devices, external displays, long sessions and booth routing remain unverified.
 
+## iPhone demo on Mac
+
+The MVP uses Apple Continuity Camera through desktop Chrome. Studio’s **iPhone Camera** control selects named camera and audio devices, with an explicit permission step when labels are hidden. The phone enters Preview and a 10-second audio sample requires a manual TAKE. A paired mic stops when its camera is lost. Chromium tests use synthetic hardware with substituted device labels. Verify actual macOS discovery, permissions and sync on the Mac.
+
+Blackmagic remains a separate input. Direct streaming at 0.0 Mb/s after connecting is unresolved on the physical phone. Receiver 5 development is preserved on the separate feature/blackmagic-receiver-5 branch. The demo needs no receiver install.
+
 ## Blackmagic Camera input
 
 Receiver 4 offers 1080p H.264 XML entries for 30 and 24 fps. A running phone timer with 0.0 Mb/s and no received media is still under investigation. Open Gate, frame rate and HDR have not been established as causes. Receiver 4 keeps the latest keyframe and subsequent packets in memory for up to five seconds, limited to 8 MiB and 600 packets. This lets Chrome start between keyframes. Before media arrives, Studio shows elapsed time and RTMP bytes after publish, including control messages. A ping reply confirms two-way communication only. A synthetic stream with 30-second keyframe spacing timed out on Receiver 3 and displayed in Receiver 4. **Connect to Preview** brings a decoded direct stream and available phone audio into an idle Preview. **Frame first** retains the crop workflow. Replacing an existing input requires manual review. The Preview source badge distinguishes the stage photo from Blackmagic Camera. TAKE is still required.

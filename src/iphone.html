@@ -1,0 +1,31 @@
+<style>
+#live #iphone{display:inline-flex;gap:7px;align-items:center;border-color:#4574a4;background:#183a5e;color:#dcefff}
+#live #iphone[aria-pressed=true]{background:#10372d;color:#8ff6ce;border-color:#30a679}
+#iphoneDialog{width:min(480px,95vw);max-height:94dvh;background:#101924;color:#f4f8ff;border:1px solid #374e68;border-radius:16px;margin:auto;padding:22px;box-shadow:0 16px 70px #0009}
+#iphoneDialog::backdrop{background:#020811ce}
+#iphoneDialog h2{font-size:20px;margin:0}
+#iphoneDialog p{color:#c3d1e3;line-height:1.5;font-size:14px}
+#iphoneDialog #iphoneNote{padding:10px 12px;background:#172e45;color:#c5e4ff;border-radius:8px;overflow-wrap:anywhere}
+#live #iphoneDialog label{display:grid;margin-top:12px;font-weight:600;gap:5px;font-size:14px}
+#iphoneDialog select{width:100%;min-width:0;text-overflow:ellipsis;font-weight:400}
+#iphoneDialog .foot{border-top:1px solid #354354;padding-top:14px;margin-top:16px}
+#live #iphoneDialog button{font-size:13px;padding:9px 12px}
+#iphoneDisconnect{color:#ffb8b8;border-color:#955050}
+</style>
+<dialog id="iphoneDialog" aria-labelledby="iphoneTitle">
+ <div class="lrow apart"><h2 id="iphoneTitle">iPhone Camera</h2><button id="iphoneClose">Close</button></div>
+ <p>Use Apple Continuity Camera. Quit Blackmagic Camera, lock the iPhone and place it sideways near your Mac with the rear cameras facing the scene.</p>
+ <p id="iphoneNote" role="status"></p>
+ <button id="iphoneGrant" hidden>Allow camera &amp; microphone</button>
+ <div id="iphoneChoices" hidden>
+  <label>Camera<select id="iphoneVideo"></select></label>
+  <label>Microphone<select id="iphoneAudio"></select></label>
+  <p>Connect replaces the selected inputs. Check the picture and level before TAKE. Speakers stay silent.</p>
+ </div>
+ <details><summary>iPhone missing?</summary><p>Use the same Apple Account on both devices. Turn on Wi-Fi and Bluetooth, or connect with a USB cable and trust the Mac. On iPhone, check Settings → General → AirPlay &amp; Continuity → Continuity Camera. Then click Refresh.</p></details>
+ <div class="lrow apart foot">
+  <button id="iphoneRefresh">Refresh</button>
+  <button id="iphoneDisconnect" hidden>Disconnect</button>
+  <button id="iphoneConnect" class="lblue" disabled>Connect to Preview</button>
+ </div>
+</dialog>

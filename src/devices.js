@@ -6,6 +6,7 @@ const getAudioStream = () => inputs.audio?.stream || null
 const stopTracks = stream => stream?.getTracks().forEach(t=>t.stop())
 let audioPending = false
 let browserLost = false
+let lastIPhone = false
 let nativeSelected = false
 
 async function deviceList(){
@@ -27,6 +28,9 @@ function releaseInput(kind){
  const input=inputs[kind]
  inputs[kind]=null
  if(kind==='video'){
+  lastIPhone=!!input?.iphone
+  $('iphone').setAttribute('aria-pressed','false')
+  if(input?.phoneAudio&&inputs.audio===input.phoneAudio)audioOff()
   lastBlackmagic=!!input?.blackmagic
   $('blackmagic').setAttribute('aria-pressed','false')
  }
